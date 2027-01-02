@@ -14,10 +14,13 @@ own exact outward conversion from floating measurements.
 ## Confirmed samples in the fixed application
 
 The [caller](../../../examples/fixed_observation_consumer/src/evidence.rs)
-binds battery remaining in mWh and recorder used in decimal bytes. It checks
+uses `Policy::fixed` to bind battery remaining in mWh and recorder used in decimal bytes. It checks
 instrument, witness, spacecraft, capacity, closed bounds, valid quality,
 GPS origin, sample and arrival before encoding either channel. A missing
-or disputed confirmation cannot inherit plan values. SHDW compares age
+or disputed confirmation cannot inherit plan values. Even an older invalid
+confirmation rejects the channel. Duplicate samples must agree on every
+field, including witness and arrival. A changed arrival at the same
+sample instant is a conflict. SHDW compares age
 at clock high to the tighter grant and table limits. A numeric channel
 uses the maximum unsigned validity word. The stand-in label alone proves
 neither confirmation nor authenticity.

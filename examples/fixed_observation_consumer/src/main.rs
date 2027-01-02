@@ -120,7 +120,7 @@ fn simulate(
     let mut gate = advisory::Gate::new(scenario.history);
     let policy = policy::Policy {
         gate: &mut gate,
-        epoch: record.epoch,
+        attestation: evidence::Policy::fixed(record.epoch),
         // Independent GPS origin of the instrument tape, never inferred from a plan.
         inputs: [300 * T, 360 * T].map(|now| {
             evidence::Evidence::read(
@@ -349,6 +349,7 @@ fn main() {
             _ => (),
         }
     }
+    evidence::check_policy(s.trace.assessments[1].frame, r.epoch);
     advisory::schedule_checks(s.trace.assessments[0].frame, s.trace.assessments[1].frame);
     let mut expected = include_str!("expected.txt").lines().skip(1);
     for (id, scenario) in Scenario::catalogue() {

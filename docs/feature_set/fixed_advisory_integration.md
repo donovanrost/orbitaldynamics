@@ -3,7 +3,7 @@
 1 January 2027 · [Application and reproduction](../../examples/fixed_observation_consumer/README.md) · [Research decision](shared_rust_and_flight.md#expansion-after-review)
 
 **The supplied inertial observation passes local integration in simulation.**
-Of 76 supported histories, 18 produced a verified execute recommendation.
+Of 77 supported histories, 18 produced a verified execute recommendation.
 None was more permissive than the independent physical comparison. The
 application has no command interface. Hosted verification and the overall
 migration verdict remain separate.
@@ -33,7 +33,8 @@ same-instant redelivery in these cases. Capacity and event order are
 checked before assessment. A restart before either write can release
 once. A single write, unavailable floor, stale binding or ambiguous read
 fails closed. After both writes a lost release stays lost, even across
-restart. A delivered duplicate inhibits with mask 128. Reconnection at
+restart. The completed stream then reports defer and inhibit 128,
+with no notice from the interrupted attempt. A delivered duplicate inhibits with mask 128. Reconnection at
 365 s checks the existing session without clearing quarantine. Retaining
 360 s + 1 ns across refusal blocks regression to 360 s. Generation can
 reach the maximum once. Separate challenges exercise expired authority,
@@ -65,11 +66,13 @@ Resources interface.
 | Allocated 30 MB, zero delivered | Production projection predicts 65 MB before imaging and 75 MB after | Projection alone defers |
 | Confirmed 95 MB, with or without the offer | 105 MB demand exceeds 100 MB by 5 MB and misses the free reserve by 25 MB | Defer |
 | Independent receipt for 30 MB and a fresh 65 MB reading | State trace confirms 95 − 30 = 65 MB. Imaging leaves 25 MB free | Verified execute |
+| Planning debt labelled confirmed | The wrong instrument, Wh-used unit and 10 Wh capacity fail validation | Defer, battery unknown |
 | False confirmation of 65 MB when 95 MB is used | Physical check defers, demonstrating the trust failure | Audit-only negative control, rejected by the recommendation CLI |
 
 The planning battery starts with 9 Wh used on a 10 Wh basis. Its 14 Wh
 used after contact and imaging describes debt. The 100 Wh grant requires
-a separate remaining-charge reading. Neither a plan nor a checkpoint
+a separate remaining-charge reading. A false recorder claim that matches
+device, witness, unit and capacity passes these structural checks. Neither a plan nor a checkpoint
 constitutes a measurement.
 
 ## Independent results
@@ -86,8 +89,8 @@ worker-local grant. The peers share a machine and filesystem.
 The earlier 14 histories retained 28 assessments, eight executes, six
 conservative differences and zero permissive differences. All 23 legacy
 binary selections matched their frozen bytes. In the additional supported
-histories the 152 raw assessments gave 81 matching defers, 27 matching
-executes, 41 conservative defers and three conservative inhibits.
+histories the 154 raw assessments gave 82 matching defers, 27 matching
+executes, 42 conservative defers and three conservative inhibits.
 Nine of those 27 raw executes never reached publication. The deliberate
 false confirmation is excluded from those counts. The first ground
 fixture attempt returned 95 MB and 9 Wh unchanged because its activities
@@ -118,16 +121,16 @@ speedup or deadline claim.
 
 | Run | Median µs | p99 µs | Maximum µs |
 | --- | ---: | ---: | ---: |
-| Original simulation | 263.875 | 356.041 | 414.292 |
-| Integrated nominal | 256.208 | 406.416 | 446.125 |
-| Confirmed 95 MB | 257.791 | 272.333 | 281.542 |
-| Before-write retry | 257.500 | 279.416 | 305.375 |
+| Original simulation | 268.542 | 433.709 | 436.208 |
+| Integrated nominal | 271.792 | 386.792 | 393.583 |
+| Confirmed 95 MB | 271.709 | 280.375 | 304.500 |
+| Before-write retry | 272.125 | 282.250 | 298.333 |
 
 A counting system allocator saw 32 calls including frees per run in each
-case. The standalone self-test used 3,014,656 bytes maximum RSS. Five
+case. The standalone self-test used 3,031,040 bytes maximum RSS. Five
 warmed runs of 100,000 mixed pairs of bindings and assessments, including
-session initialization, took 750 ns median and 1,042–1,083 ns p99 with
-zero allocator calls. Maximum observed time was 52,208 ns. All screens
+session initialization, took 750–791 ns median and 1,083–1,084 ns p99 with
+zero allocator calls. Maximum observed time was 83,125 ns. All screens
 were below the investigation thresholds of 1.2 times baseline median,
 1 ms full p99, 10 µs isolated p99 and 8 MB RSS.
 
@@ -139,11 +142,11 @@ The host allocates diagnostics. Thumb compilation checks portable libraries
 only. The [prior stack estimates](../../packages/orbital_resources/docs/shadow_continuity.md#cost-screen)
 do not measure this host application or target execution.
 
-One complete ground check of the 77 additional jobs took 4.82 s including
+One complete ground check of the 78 additional jobs took 5.00 s including
 peer setup, local execution, both placements and recovery. Local jobs
-took 7.74–19.00 ms including separate audit and publication processes.
-Coordinator VM memory sampled after assembly was 84.0 MB, excluding
-children and peers. Encoded jobs and results were 442,868 and 14,886
+took 7.75–19.25 ms including separate audit and publication processes.
+Coordinator VM memory sampled after assembly was 84.4 MB, excluding
+children and peers. Encoded jobs and results were 448,631 and 15,081
 bytes. These samples are neither peak memory nor physical network costs.
 
 ## Product review
@@ -163,15 +166,22 @@ The minute navigator, supplied estimate, measured controller and simulated
 continuity add standalone evidence only. OTP still owns distributed work,
 charging, retries, artifacts and publication. Phoenix retains presentation.
 
-| Owner | Remaining work and reason |
-| --- | --- |
-| Resources, Components, Mission Analysis | Preserve malformed-model failure order and profile high-fanout retention before revising admission. Mass, mode loads and scalar electrothermal, generation and wheel variants still depend on callback order or detailed evidence. |
-| Attitude | Moving laws, clearance, motion preparation and articulation require independent bounds. Preserve the [open two-worker torque and controller timing checks](shared_rust_disconnected_review.md#cost-and-remaining-work). |
-| Astro, Foundation, Orbit Data, Lifetime | Keep RK4 and Nx references, fleet, variational and discontinuous arcs, time and catalog variants, embedded MSIS and ocean loading, and lifetime ensembles until independently validated provider and batch contracts exist. |
-| Estimation, Maneuver Design, Conjunction | Prediction, process noise, smoothing, station keeping and screening require separate covariance and admission evidence. Collision probability remains in its native binding. |
-| Events, Coverage, Imager, Link, Radiation, Reflector | Dense detectors, discovery, footprints, beam paths, RF and atmosphere retain provider callbacks. Crosslink, grid, optical and dose kernels need separate extraction and fixture checks. |
-| Contacts and Mission Analysis | Relay selection, route frontiers, inventory and deadline accounting retain ordering, charging and proof requirements. Preserve independent scalar scheduling checks. |
-| Optimization, Campaign and Replanning | Exceptional arithmetic, stochastic generation, filters, observation matching and feedback still require reproducible ordering and acceptance evidence. Retain lifecycle and locking in OTP. |
+The inventory and deferral reviews cover all seven domains. Each has
+completed implementation slices and further work to scope. The first
+substantial [mission planner](../../examples/mission_planning/README.md)
+and this fixed simulation demonstrate downstream callability. The table
+separates representative production switches from standalone or optional
+paths. The progress matrix above lists the individual variants.
+
+| Domain | Delivered scope | Remaining work, owner and reason |
+| --- | --- | --- |
+| Spacecraft resources and models | Production projections, recorder and declared power and thermal batches | Resources must preserve malformed-model failure order and profile high-fanout retention. Components mass and mode loads and Mission Analysis scalar coupling need callback ordering and detailed evidence. |
+| Attitude planning and pointing | Production fixed-axis phases and directional limits. Measured control remains standalone | Attitude retains moving laws, clearance, motion preparation and articulation pending independent bounds. Preserve [two-worker torque and controller timing work](shared_rust_disconnected_review.md#cost-and-remaining-work). |
+| Propagation and environment | Production adaptive arcs and catalog batches. Direct station search is standalone | Astro, Foundation, Orbit Data and Lifetime retain fleet, variational and discontinuous arcs, time and catalog variants, embedded MSIS and ocean loading, and lifetime ensembles pending provider and batch validation. Preserve RK4 and Nx references. |
+| Estimation, maneuvers and conjunctions | Production fits, filter updates, targeting and budgets. Minute navigation remains standalone | Estimation, Maneuver Design and Conjunction retain prediction, process noise, smoothing, station keeping and screening pending covariance and admission evidence. Collision probability remains in its native binding. |
+| Events, coverage and payload physics | Production fixed-site access and pass integration. Indexed reflector reuse is optional | Events, Mission Analysis, Imager, Link, Transceiver and Reflector retain dense detectors, discovery, footprints, beam paths, RF and atmosphere with provider callbacks. Events crosslink, Coverage grid, Link optical and Radiation dose kernels need separate extraction and fixtures. |
+| Contact allocation and scheduling | Production station packing and shared demand. Network routing reuses extracted native code | Contacts and Mission Analysis retain relay selection, route frontiers, inventory and deadline accounting to preserve ordering, charging and proofs. Keep independent scalar scheduling checks. |
+| Campaign optimization and replanning | Production generators, scoring, feasibility and repair ranking | Optimization, Campaign and Replanning retain exceptional arithmetic, stochastic generation, filters, observation matching and feedback pending reproducible ordering and acceptance evidence. Retain lifecycle and locking in OTP. |
 
 The standalone application objective is demonstrated for this fixed case.
 The wider migration remains partial. Keep moving-reference research paused

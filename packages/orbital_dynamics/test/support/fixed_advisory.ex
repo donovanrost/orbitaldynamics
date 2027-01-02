@@ -89,6 +89,9 @@ defmodule FixedAdvisory do
       [_, _, _ | _] ->
         {5, 0, nil}
 
+      ["debt-confirmed"] ->
+        {3, 0, nil}
+
       ["-"] ->
         {1, 0, nil}
 
@@ -160,18 +163,26 @@ defmodule FixedAdvisory do
   defp bit(true, n), do: n
   defp bit(false, _), do: 0
 
-  def check(%{input: {id, _, _, h}} = job, bytes) do
+  def check(%{input: {id, _, _, h}} = job, bytes, prediction) do
     projection(id)
     v = view(job, 360, job.plan[360])
     [bt, rt] = v.binding
     start = if h == "maximum", do: @max - 1, else: 1
     early = step(1, 1_048_576, 300 * @second, start, start, 0, 0, 0)
-    late = steps(h, job.events, start)
+    late = steps(h, prediction, start)
+
+    events =
+      for <<code, mask::little-32, _::binary>> <- late do
+        name = Enum.fetch!(~w(inhibit defer release cut withheld regression), code)
+        "#{name}:#{mask}"
+      end
+
+    assert events == job.events, id
     all = [early | late]
     releases = Enum.count(late, fn <<code, _::binary>> -> code == 2 end)
 
     blocked =
-      h in ~w(slot high written lost unchanged absent torn corrupt foreign no-floor regression)
+      h in ~w(slot high unchanged absent torn corrupt foreign no-floor regression)
 
     notices =
       for <<code, fields::binary-size(12), _::binary>> <- all,
@@ -187,7 +198,7 @@ defmodule FixedAdvisory do
     releases
   end
 
-  def check(_, <<>>), do: 0
+  def check(_, <<>>, _), do: 0
 
   defp step(code, mask, floor, slot, high, used, read, closed) do
     deadline = if code == 1, do: 380 * @second, else: 0
@@ -196,7 +207,7 @@ defmodule FixedAdvisory do
       high::little-64, used, read, closed>>
   end
 
-  defp steps(h, events, start) do
+  defp steps(h, prediction, start) do
     cut = fn slot, high, read -> step(3, 0, @now, slot, high, slot - 1, read, 1) end
     stopped = fn slot, high, floor -> step(4, 32, floor, slot, high, slot - 1, 0, 1) end
     consumed = step(0, 128, @now, 2, 2, 1, 0, 0)
@@ -235,10 +246,9 @@ defmodule FixedAdvisory do
         [step(4, 32, @now, 2, 2, 1, read, 1)]
 
       _ ->
-        case events do
-          ["release:268435456"] -> [release]
-          ["inhibit:8192"] -> [step(0, 8192, @now, start, start, 0, 0, 0)]
-          ["defer:" <> mask] -> [step(1, String.to_integer(mask), @now, start, start, 0, 0, 0)]
+        case prediction do
+          {2, 268_435_456} -> [release]
+          {code, mask} when code in [0, 1] -> [step(code, mask, @now, start, start, 0, 0, 0)]
         end
     end
   end

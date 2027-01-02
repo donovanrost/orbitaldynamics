@@ -61,14 +61,17 @@ retained session without another decision. No process clock is consulted.
   u64 deadline in scenario ns (zero unless deferred). A cut contributes
   no notice. A successful retry before either write can release once.
   An unresolved cut, protocol error or the deliberately false claim exits
-  2 with empty stdout. A duplicate after release inhibits with mask 128.
+  2 with empty stdout. After both writes, a trusted restart returns the
+  completed defer and inhibit (128) even if verification preceded the cut.
+  The interrupted attempt contributes no execute. A duplicate after release
+  also inhibits with mask 128.
 * `--audit ID` is diagnostic. It contains the legacy emit format below,
   **including raw advice even when withheld**, then ASCII ADV, version 1,
   four binding bytes (battery then recorder for each instant), step count,
   verified release count and reconnect flag, all u8. Binding codes 0–5
   mean bound, missing, unconfirmed, invalid, conflict and excess. The
   fixed four-step log includes retries. Each 40-byte step contains the
-  13 notice fields above (additional codes 3 cut, 4 ledger withheld,
+  13-byte notice layout above (additional codes 3 cut, 4 ledger withheld,
   5 clock regression), u64 floor (maximum means absent), slot generation
   and independent high water, then u8 consumed, readback and closed.
   Readback codes 0–5 mean none, verified, absent, torn, corrupt and
@@ -83,7 +86,10 @@ Integers give point readings in mWh or bytes. `edge` and `old` move the
 sample alone to age 2 s and 2 s + 1 ns. A dash means absent. Plus separates
 up to two reports per channel. Latest valid confirmation wins, identical
 duplicates collapse and conflicting ties refuse. Invalid confirmations
-reject the channel. Offers, projections, approvals and recommendations
+reject the channel even if older. A repeated sample must match every
+field including witness and arrival. A later arrival at the same sample
+instant is a conflict. The fixed instrument rules live in `Policy::fixed`
+in the [binder](src/evidence.rs). Offers, projections, approvals and recommendations
 are ignored. See the [input decoder](src/evidence.rs) for all mutations.
 The [combined review](../../docs/feature_set/fixed_advisory_integration.md)
 records outcome counts, worker coverage, trust assumptions and costs.

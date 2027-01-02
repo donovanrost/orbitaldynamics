@@ -52,6 +52,7 @@ false sim 30000 65000000 clean
 minimum sim 30000 ok clean
 short sim 29999 ok clean
 debt sim debt ok clean
+debt-confirmed sim debt-confirmed ok clean
 approval sim ok approved clean
 offer sim ok planned clean
 advice sim advice ok clean

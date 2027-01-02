@@ -55,29 +55,61 @@ struct Channel {
 #[derive(Clone, Copy)]
 pub struct Evidence([Channel; 2]);
 
-const DEVICES: [&str; 2] = ["pack", "recorder"];
-const UNITS: [Quantity; 2] = [Quantity::RemainingMwh, Quantity::UsedBytes];
-
+pub struct Policy {
+    pub epoch: ScenarioEpoch,
+    instruments: [Instrument; 2],
+}
+struct Instrument {
+    device: &'static str,
+    quantity: Quantity,
+    required: Origin,
+}
+impl Policy {
+    pub fn fixed(epoch: ScenarioEpoch) -> Self {
+        Self {
+            epoch,
+            instruments: [
+                Instrument {
+                    device: "pack",
+                    quantity: Quantity::RemainingMwh,
+                    required: Origin::Confirmed(1),
+                },
+                Instrument {
+                    device: "recorder",
+                    quantity: Quantity::UsedBytes,
+                    required: Origin::Confirmed(2),
+                },
+            ],
+        }
+    }
+    fn subject_matches(&self, frame: &Frame, subject: &str) -> bool {
+        let size = usize::from(frame[13]);
+        let local = &frame[112..128];
+        (1..=local.len()).contains(&size)
+            && subject.as_bytes() == &local[..size]
+            && local[size..].iter().all(|&byte| byte == 0)
+    }
+}
 impl Channel {
-    fn select(self, i: usize, epoch: ScenarioEpoch, frame: &Frame) -> Result<Sample, Binding> {
+    fn select(self, i: usize, policy: &Policy, frame: &Frame) -> Result<Sample, Binding> {
         if self.excess {
             return Err(Binding::Excess);
         }
+        let epoch = policy.epoch;
+        let instrument = &policy.instruments[i];
         let mut best: Option<Sample> = None;
         let mut absent = Binding::Missing;
         for s in self.pair.into_iter().flatten() {
-            let Origin::Confirmed(witness) = s.origin else {
+            let Origin::Confirmed(_) = s.origin else {
                 absent = Binding::Unconfirmed;
                 continue;
             };
             // Reject an invalid confirmation even if an older reading looks good.
             let arrival = epoch.to_scenario(s.arrival).ok_or(Binding::Invalid)?;
-            if s.subject != "sat"
-                || frame[13] != 3
-                || &frame[112..115] != b"sat"
-                || s.device != DEVICES[i]
-                || witness != (i + 1) as u8
-                || s.quantity != UNITS[i]
+            if !policy.subject_matches(frame, s.subject)
+                || s.device != instrument.device
+                || s.origin != instrument.required
+                || s.quantity != instrument.quantity
                 || s.capacity != word(frame, BATTERY_CAPACITY + 8 * i)
                 || s.range[0] > s.range[1]
                 || s.range[1] > s.capacity
@@ -103,9 +135,10 @@ impl Channel {
     }
 }
 impl Evidence {
-    pub fn bind(self, epoch: ScenarioEpoch, frame: &mut Frame) -> [Binding; 2] {
+    pub fn bind(self, policy: &Policy, frame: &mut Frame) -> [Binding; 2] {
+        let epoch = policy.epoch;
         std::array::from_fn(|i| {
-            let (why, fields, upper) = match self.0[i].select(i, epoch, frame) {
+            let (why, fields, upper) = match self.0[i].select(i, policy, frame) {
                 Ok(s) => (
                     Binding::Bound,
                     [
@@ -182,6 +215,8 @@ fn plan() -> (u64, u64) {
 // Decode only the frozen caller's input vocabulary. No expected decisions or truth.
 impl Evidence {
     pub fn read(epoch: ScenarioEpoch, now: u64, inputs: [&str; 2]) -> Self {
+        let devices = ["pack", "recorder"];
+        let units = [Quantity::RemainingMwh, Quantity::UsedBytes];
         Self(std::array::from_fn(|i| {
             let mut channel = Channel::default();
             for (index, token) in inputs[i].split('+').enumerate() {
@@ -193,8 +228,8 @@ impl Evidence {
                 let at = Gps(epoch.0.0.checked_add_unsigned(now - T).unwrap());
                 let mut s = Sample {
                     subject: "sat",
-                    device: DEVICES[i],
-                    quantity: UNITS[i],
+                    device: devices[i],
+                    quantity: units[i],
                     range: [49 * scale, 51 * scale],
                     capacity: 100 * scale,
                     epoch: epoch.0,
@@ -213,9 +248,9 @@ impl Evidence {
                     "before" => s.sample.0 = epoch.0.0 - 1,
                     "epoch" => s.epoch.0 += 1,
                     "invalid" => s.quality = Quality::Invalid,
-                    "unit" => s.quantity = UNITS[1 - i],
+                    "unit" => s.quantity = units[1 - i],
                     "subject" => s.subject = "other",
-                    "device" => s.device = DEVICES[1 - i],
+                    "device" => s.device = devices[1 - i],
                     "witness" => s.origin = Origin::Confirmed(0),
                     "capacity" => s.capacity -= 1,
                     "over" => s.range[1] = s.capacity + 1,
@@ -228,12 +263,14 @@ impl Evidence {
                         s.range = [plan().0; 2];
                         s.origin = Origin::Projected
                     }
-                    "debt" if i == 0 => {
+                    "debt" | "debt-confirmed" if i == 0 => {
                         s.range = [plan().1; 2];
                         s.quantity = Quantity::UsedWh;
                         s.device = "plan";
                         s.capacity = 10;
-                        s.origin = Origin::Projected
+                        if token == "debt" {
+                            s.origin = Origin::Projected;
+                        }
                     }
                     value => s.range = [value.parse().expect("unknown measurement"); 2],
                 }
@@ -242,4 +279,17 @@ impl Evidence {
             channel
         }))
     }
+}
+
+// Exercise the length and padding independently of the fixture's three-byte id.
+pub fn check_policy(mut frame: Frame, epoch: ScenarioEpoch) {
+    let policy = Policy::fixed(epoch);
+    frame[13] = 5;
+    frame[112..117].copy_from_slice(b"other");
+    assert!(policy.subject_matches(&frame, "other"));
+    assert!(!policy.subject_matches(&frame, "sat"));
+    frame[127] = 1;
+    assert!(!policy.subject_matches(&frame, "other"));
+    frame[13] = 17;
+    assert!(!policy.subject_matches(&frame, "other"));
 }

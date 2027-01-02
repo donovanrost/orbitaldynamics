@@ -52,6 +52,7 @@ false release:268435456
 minimum release:268435456
 short defer:16777216
 debt defer:2097152
+debt-confirmed defer:2097152
 approval defer:4194304
 offer defer:4194304
 advice defer:2097152

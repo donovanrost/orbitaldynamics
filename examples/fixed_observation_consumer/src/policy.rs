@@ -21,7 +21,7 @@ pub struct Command {
 }
 pub struct Policy<'a> {
     pub gate: &'a mut advisory::Gate,
-    pub epoch: tag::ScenarioEpoch,
+    pub attestation: evidence::Policy,
     pub inputs: [evidence::Evidence; 2],
     pub config: control::Config<'a>,
     pub observer: Option<Observer<'a>>,
@@ -113,8 +113,8 @@ impl sim::Controller for Policy<'_> {
                 .map(|o| o.frame(now, m, mode == Mode::Active))
                 .transpose()?
                 .map(|(mut frame, coverage)| {
-                    let binding =
-                        self.inputs[usize::from(now == 360 * T)].bind(self.epoch, &mut frame);
+                    let binding = self.inputs[usize::from(now == 360 * T)]
+                        .bind(&self.attestation, &mut frame);
                     self.gate.assess(now, &mut frame, binding)?;
                     // Legacy audit only. Never submit this raw decision to the gate.
 

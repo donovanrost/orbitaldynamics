@@ -279,7 +279,7 @@ impl Gate {
         if self.len < 2
             || !self.reconnected
             || self.steps[..self.len].iter().any(|s| s.code >= 4)
-            || (self.steps[1].code == 3 && self.releases == 0)
+            || self.steps[self.len - 1].code == 3
         {
             return false;
         }

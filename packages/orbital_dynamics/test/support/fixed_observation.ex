@@ -85,13 +85,14 @@ defmodule FixedObservation do
       end
 
     assert gaps == expected_gaps
-    releases = FixedAdvisory.check(job, audit)
+    [{_, prediction} | _] = scores
+    releases = FixedAdvisory.check(job, audit, prediction)
 
     %{
       name: job.name,
       releases: releases,
       trace: :crypto.hash(:sha256, bytes),
-      scores: scores,
+      scores: Enum.map(scores, &elem(&1, 0)),
       gaps: gaps
     }
   end
@@ -247,7 +248,8 @@ defmodule FixedObservation do
       assert ShadowStudy.rank(outcome) <= ShadowStudy.rank(ground)
     end
 
-    {outcome, ground, peak, margin}
+    <<code, mask::little-32, _::binary>> = prefix
+    {{outcome, ground, peak, margin}, {code, mask}}
   end
 
   defp words(values), do: for(n <- values, into: <<>>, do: <<n::little-64>>)
