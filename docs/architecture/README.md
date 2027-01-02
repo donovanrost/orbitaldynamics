@@ -104,16 +104,17 @@ No package reservation, rename or choice of dependency is implied.
   including civil leaps, clock correlation and navigation expiry.
 - [Frames and kinematics](frames.md) compares typed and runtime frame
   identities on a moving station and a mounted sensor.
+- [Typed orbit SDK](sdk.md) compares a single import with direct solver
+  composition, including a custom force and dated local derivatives.
 - [Workspace and ground boundaries](boundaries.md) measures the dependency
   graph and follows propagation and resource projection through real callers.
 - [Gravity experiment](experiments/README.md) tests how much arithmetic can
   be shared before selecting a backend or exposing a generic public API.
 
-The initial recommendation is to test **one typed orbit API and one coupled
-resource history** before assigning permanent library boundaries. A
-single orbit reveals conventions, precision and solver requirements.
-The resource history exposes discontinuities, feedback and side effects
-that a smooth force calculation cannot.
+The typed orbit experiment tests conventions, precision and solver defaults.
+Also exercise a coupled resource history before assigning permanent library
+boundaries. It exposes discontinuities, feedback and side effects that a
+smooth force calculation cannot.
 
 Use the [scientific API requirements](../rust_foundations.md#scientific-api-requirements)
 and the [existing build and ownership rules](../rust.md). Evaluate compatible
