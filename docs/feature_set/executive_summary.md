@@ -4,7 +4,7 @@ OrbitalDynamics combines reusable Rust engineering libraries with distributed
 Elixir/OTP mission analysis and planning. Phoenix provides the user interface
 and visualization. The [migration inventory](engineering_inventory.md) identifies
 which calculations still run in Elixir and which Rust kernels still require a
-native binding. The [roadmap](recommended_roadmap.md) prioritizes a standalone
+native binding. The [GitHub roadmap](https://github.com/donovanrost/orbitaldynamics/issues?q=is%3Aissue+in%3Atitle+%22Rust+engineering+migration+with+distributed+Elixir%2FOTP+execution%22) prioritizes a standalone
 Rust application and equivalent ground results.
 
 The current project already covers the transparent LEO baseline: Cartesian state

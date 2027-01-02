@@ -1,6 +1,6 @@
 # Shared Rust algorithms for distributed ground planning and flight research
 
-**Implementation priority.** Follow the [engineering roadmap](recommended_roadmap.md)
+**Implementation priority.** Follow the [GitHub roadmap](https://github.com/donovanrost/orbitaldynamics/issues?q=is%3Aissue+in%3Atitle+%22Rust+engineering+migration+with+distributed+Elixir%2FOTP+execution%22)
 and [component inventory](engineering_inventory.md) for new work. The scope
 reviews below describe research eligibility. The current priority is migrating
 engineering algorithms that still execute in Elixir and making the same

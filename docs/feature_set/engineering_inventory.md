@@ -1,7 +1,8 @@
 # Engineering migration inventory
 
-Use this map to split the [roadmap](recommended_roadmap.md) into reviewable
-changes. It covers all 46 package libraries, the application and workspace
+Use this map to scope work on the
+[GitHub roadmap](https://github.com/donovanrost/orbitaldynamics/issues?q=is%3Aissue+in%3Atitle+%22Rust+engineering+migration+with+distributed+Elixir%2FOTP+execution%22).
+It covers all 46 package libraries, the application and workspace
 tools. The domain tables identify computational families and representative
 source paths. They describe intended ownership at the component level. Each
 implementation issue should identify and verify the exact callers, variants

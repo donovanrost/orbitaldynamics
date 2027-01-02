@@ -11,7 +11,7 @@ planning algorithms. A developer should be able to assemble a useful application
 from those libraries with Cargo alone. Elixir/OTP owns distributed execution,
 public APIs, workflows, persistence and evidence. Phoenix presents the results.
 
-The [roadmap](recommended_roadmap.md) prioritizes moving existing engineering
+The [GitHub roadmap](https://github.com/donovanrost/orbitaldynamics/issues?q=is%3Aissue+in%3Atitle+%22Rust+engineering+migration+with+distributed+Elixir%2FOTP+execution%22) prioritizes moving existing engineering
 calculations out of Elixir while retaining supported APIs. Preserve independent
 references, assumptions, provenance, model limitations and validation evidence.
 The [research decision](shared_rust_and_flight.md) limits onboard work to the

@@ -22,7 +22,8 @@ reference that spans packages. Package-specific documentation stays in the packa
   - [Level 5 workflow](feature_set/level5_workflow.md): the bounded V1, V2, V3 workflow and its
     checked JSON index (validated by `Mix.Tasks.OrbitalDynamics.Level5WorkflowTest` in
     `packages/orbital_dynamics`).
-  - [Recommended roadmap](feature_set/recommended_roadmap.md): what to build next.
+  - [GitHub roadmap](https://github.com/donovanrost/orbitaldynamics/issues?q=is%3Aissue+in%3Atitle+%22Rust+engineering+migration+with+distributed+Elixir%2FOTP+execution%22) for priorities and dependencies.
+  - [Engineering guide](feature_set/recommended_roadmap.md) for architecture and acceptance cases.
 - [artifacts/](artifacts/README.md): the canonical artifact reference. Examples, per-family field
   references (mission activities, result artifacts, V1 campaign plan, V2 repair, V3 strategy,
   policy bundles, candidate refresh) and compatibility checks.

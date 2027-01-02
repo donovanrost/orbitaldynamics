@@ -2,6 +2,18 @@
 
 Read the root [README](README.md) first for the package map and conventions.
 
+## Planning work
+
+Use [GitHub Issues](https://github.com/donovanrost/orbitaldynamics/issues) for
+the roadmap. For engineering work, start with the
+[migration tracker](https://github.com/donovanrost/orbitaldynamics/issues?q=is%3Aissue+in%3Atitle+%22Rust+engineering+migration+with+distributed+Elixir%2FOTP+execution%22).
+Check the domain epic and search for existing work before opening a child
+issue. Record scope, prerequisites, acceptance cases and ownership there.
+Mark blocking relationships explicitly. Keep the issue current as decisions
+change and link verification and any follow-ups before closing. Use the
+project board to view progress. Keep repository documentation focused on
+architecture, implementation boundaries and reproducible evidence.
+
 ## Reusable Rust
 
 Put reusable Rust in [crates/](crates/README.md), one directory per Cargo package.

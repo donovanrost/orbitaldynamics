@@ -10,8 +10,12 @@ planning artifacts and reproducible studies.
 
 Rust is the engineering platform. Elixir/OTP is the distributed execution
 platform. Phoenix presents plans and evidence. Much of the engineering code
-still runs in Elixir. The [roadmap](docs/feature_set/recommended_roadmap.md)
-prioritizes moving those calculations behind stable ground APIs. The
+still runs in Elixir. [GitHub Issues](https://github.com/donovanrost/orbitaldynamics/issues)
+is the source of truth for the roadmap. Start with the
+[engineering migration tracker](https://github.com/donovanrost/orbitaldynamics/issues?q=is%3Aissue+in%3Atitle+%22Rust+engineering+migration+with+distributed+Elixir%2FOTP+execution%22)
+for priorities, dependencies and open work. The
+[architecture guide](docs/feature_set/recommended_roadmap.md) describes how
+to move calculations behind stable ground APIs. The
 [component inventory](docs/feature_set/engineering_inventory.md) distinguishes
 these ports from extracting Rust code already in native bindings.
 See [standalone use](docs/rust.md#use-from-another-cargo-project) for current

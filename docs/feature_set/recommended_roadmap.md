@@ -1,4 +1,11 @@
-# Recommended Roadmap
+# Engineering architecture and verification guide
+
+**GitHub Issues is the source of truth for the roadmap.** Open the
+[engineering migration tracker](https://github.com/donovanrost/orbitaldynamics/issues?q=is%3Aissue+in%3Atitle+%22Rust+engineering+migration+with+distributed+Elixir%2FOTP+execution%22)
+and follow the domain epics to the current work. Scope, priority, holds,
+dependencies and completion decisions live on those issues. The guidance
+and examples below describe design constraints and verification evidence.
+A capability gap or a numbered example here does not schedule work.
 
 ## Current product direction
 
@@ -16,7 +23,7 @@ existing native kernels and the parts that stay in Elixir.
 | Elixir/OTP | Public APIs, distributed placement, supervision, concurrency, workflows, persistence, checkpoints, policy and evidence. |
 | Phoenix | User interface, editing and visualization over those APIs. |
 
-## Delivery order
+## How to verify a migration
 
 1. Use the [engineering inventory](engineering_inventory.md) to scope work by
    actual callers. The workspace layout and shared rotation library are in place.
@@ -64,8 +71,8 @@ on a shared host. Recheck the integrated result before merging.
 
 ## Engineering delivery sequence
 
-Use the [component progress matrix](engineering_progress.md) to select the
-next calculations. Each stage needs a downstream Cargo case, a real ground
+Use the [component progress matrix](engineering_progress.md) to check the
+current implementation against the selected issue. Each stage needs a downstream Cargo case, a real ground
 caller for each migrated path, an independent negative case and a matched
 local and distributed replay. Record gaps and their owners before advancing.
 A demonstration alone does not retire the rest of a domain.
@@ -108,11 +115,10 @@ Settle the packed fleet interface and backend decision before freezing the [comp
 - [Batch surviving evaluations](https://github.com/donovanrost/orbitaldynamics/issues/96) and [admit work against bounded memory and evaluation budgets](https://github.com/donovanrost/orbitaldynamics/issues/98).
 - Benchmark a [shared-demand scheduler](https://github.com/donovanrost/orbitaldynamics/issues/99) with slew-feasible arcs, deterministic reservations, distributed workers and post-schedule resource replay.
 
-## Ground planning backlog
+## Ground planning compatibility cases
 
-These sections describe existing planner behavior and future ground features.
-Use them as compatibility cases when migrating engineering work. Their numbering
-does not set the order of the migration epics.
+The examples below describe existing behavior and design options. Check the
+corresponding GitHub issue for accepted scope and delivery status.
 
 ### 1. Typed Operational Activity And Timeline Semantics
 

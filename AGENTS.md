@@ -5,9 +5,18 @@ Orientation: [README.md](README.md) (package map, conventions). The human workfl
 
 ## Product direction
 
-Read the [roadmap](docs/feature_set/recommended_roadmap.md) and
-[engineering inventory](docs/feature_set/engineering_inventory.md) before
-selecting work. Prioritize migrating computational Elixir implementations to
+GitHub Issues is the source of truth for the roadmap. Start with the
+[engineering migration tracker](https://github.com/donovanrost/orbitaldynamics/issues?q=is%3Aissue+in%3Atitle+%22Rust+engineering+migration+with+distributed+Elixir%2FOTP+execution%22).
+Follow the domain epic to an open child issue. Read its current scope, comments,
+blockers and holds before selecting work. Check for duplicates and record
+missing work under the responsible epic before implementation. Use GitHub
+dependencies for prerequisites. Record the structural review, changes of scope
+and verification on the issue. Link remaining work before closing it. Keep
+the project board in sync with the issues.
+
+Use the [architecture and verification guide](docs/feature_set/recommended_roadmap.md)
+and [engineering inventory](docs/feature_set/engineering_inventory.md) for
+technical context. Prioritize migrating computational Elixir implementations to
 reusable Rust. Track extracting existing Rust from package-local adapters
 separately. Identify the current caller, intended Rust owner, remaining OTP
 responsibilities and standalone acceptance case. Update the inventory as

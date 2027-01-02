@@ -174,7 +174,7 @@ Warm torque wall and kernel ratios exceeded 1.10. Controller W3 controls
 were unstable and W4 worker wall and coordinator RSS variation remained
 open. Repeat on quiet hosts with the original budgets.
 
-Keep the [domain backlog](engineering_progress.md) with its owners.
+Track work on the [GitHub roadmap](https://github.com/donovanrost/orbitaldynamics/issues?q=is%3Aissue+in%3Atitle+%22Rust+engineering+migration+with+distributed+Elixir%2FOTP+execution%22) and record implementation evidence in the [component matrix](engineering_progress.md).
 Components retains mass and mode loads, Attitude moving laws and clearance,
 Astro and Lifetime propagation variants, Estimation and Maneuver Design
 prediction and station keeping, Conjunction screening, Imager and Radiation

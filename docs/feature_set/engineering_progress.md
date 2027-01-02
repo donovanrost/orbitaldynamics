@@ -1,5 +1,8 @@
 # Engineering migration progress
 
+The [GitHub roadmap](https://github.com/donovanrost/orbitaldynamics/issues?q=is%3Aissue+in%3Atitle+%22Rust+engineering+migration+with+distributed+Elixir%2FOTP+execution%22)
+owns priorities, blockers and completion. This matrix records what the
+code implements. Link uncovered variants to work in the owning epic.
 Read each row alongside the [engineering inventory](engineering_inventory.md).
 The component links identify the owning code. The Cargo column links to public
 workspace code for the named subset. The ground column records the scope of
@@ -15,8 +18,8 @@ completion. Count neither examples nor relocated bindings as new ports.
 
 The [standalone planner](../../examples/mission_planning/README.md) is the
 first combined check. It uses a synthetic single-station grant. See the
-[delivery sequence](recommended_roadmap.md#engineering-delivery-sequence)
-for the next application checks. The [native root register](engineering_inventory.md#native-bindings-and-experiments)
+[verification guide](recommended_roadmap.md#engineering-delivery-sequence)
+for application checks. The [native root register](engineering_inventory.md#native-bindings-and-experiments)
 also covers test harnesses, shared decoders and optional builds.
 
 

@@ -305,7 +305,7 @@ multi-host scaling or hardware timing.
 
 ## Implementation order
 
-The [engineering roadmap](feature_set/recommended_roadmap.md) sets the project
+The [GitHub roadmap](https://github.com/donovanrost/orbitaldynamics/issues?q=is%3Aissue+in%3Atitle+%22Rust+engineering+migration+with+distributed+Elixir%2FOTP+execution%22) sets the project
 queue. Within observation research, establish a useful moving tracking bound
 and independently test
 attitude knowledge through motion. Both must pass at matching levels

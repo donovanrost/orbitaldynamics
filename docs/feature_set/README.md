@@ -3,8 +3,9 @@
 The OrbitalDynamics feature map. This directory replaces the original
 `docs/complete_feature_set.md` monolith.
 
-Use this directory as the reference map; the prioritization layer is
-[recommended_roadmap.md](recommended_roadmap.md).
+Use this directory as the technical reference. The
+[GitHub roadmap](https://github.com/donovanrost/orbitaldynamics/issues?q=is%3Aissue+in%3Atitle+%22Rust+engineering+migration+with+distributed+Elixir%2FOTP+execution%22)
+sets priorities, holds and dependencies.
 
 ## Front matter
 
@@ -48,8 +49,8 @@ Use this directory as the reference map; the prioritization layer is
 
 - [v4_activation_gate_decision.md](v4_activation_gate_decision.md) — accepted
   architecture decision gating V4 activation on the Level 5 exit review.
-- [recommended_roadmap.md](recommended_roadmap.md) — compact implementation
-  queue and long-term direction.
+- [Engineering guide](recommended_roadmap.md) covers architecture, verification
+  and ground planning compatibility cases.
 - [definition_of_feature_complete.md](definition_of_feature_complete.md) — what
   "feature complete" means for the library, LEO campaign planning, and
   scheduler-facing operational planning.
