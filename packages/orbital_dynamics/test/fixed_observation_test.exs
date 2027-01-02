@@ -64,6 +64,10 @@ defmodule FixedObservationTest do
       )
 
     assert length(results) == length(cases)
+    scores = Enum.flat_map(results, & &1.scores)
+    assert length(scores) == 28
+    assert Enum.count(scores, fn {a, _, _, _} -> a == "execute" end) == 8
+    assert Enum.count(scores, fn {a, b, _, _} -> a != b end) == 6
     IO.inspect(Enum.map(results, &{&1.name, &1.scores, &1.gaps}), limit: :infinity)
   end
 end

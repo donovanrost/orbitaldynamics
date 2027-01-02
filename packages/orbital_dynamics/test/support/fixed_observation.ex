@@ -128,21 +128,99 @@ defmodule FixedObservation do
         true -> {0, "execute", "ready"}
       end
 
-    expected = ShadowFrame.expected(%{row | "shadow" => outcome, "reasons" => [reason]})
+    prefix = ShadowFrame.expected(%{row | "shadow" => outcome, "reasons" => [reason]})
+    stale = reason == "pointing_unknown"
+    width = if coverage == 1, do: 1, else: 0
+    now = s.at
+    hi = now + width
+    sample = if stale, do: now - @second, else: now
 
-    <<^coverage, ^expected::binary-size(82), _::binary-size(319), margin::little-signed-128, 2>> =
-      reply
+    # Frozen from axial pose and gyro inputs, independently of SHDW.
+    # A one-nanosecond extension needs the eleventh growth step.
+    {angle, speed, growth} =
+      cond do
+        now == 300 * @second -> {24, 14, 94}
+        stale -> {0, 0, 0}
+        width == 1 -> {13, 11, 109}
+        true -> {13, 11, 84}
+      end
 
-    <<_::binary-size(504), lo::little-64, hi::little-64, _::binary>> = frame
-    assert lo == s.at and hi == lo + if(coverage == 1, do: 1, else: 0)
+    through =
+      cond do
+        coverage != 0 -> 0xFFFFFFFFFFFFFFFF
+        name == "expired" -> 300 * @second
+        name in ["exact", "lapse"] -> 360 * @second
+        true -> now + 300 * @second
+      end
 
-    if outcome == "execute" do
+    predicted =
+      ShadowFrame.encode(row)
+      |> replace(512, words([hi]))
+      |> replace(736, words([sample, now, now + 1000, angle]))
+      |> replace(944, words([through]))
+      |> replace(976, words([50]))
+      |> replace(986, if(stale, do: <<1>>, else: <<2>>))
+      |> replace(992, if(coverage == 0, do: <<2>>, else: <<1>>))
+      |> replace(1008, words([speed, growth]))
+
+    compare(name, now, :frame, predicted, frame)
+
+    # All nine samples are present. Invalid evidence still carries an age.
+    unknown =
+      cond do
+        stale -> 4
+        coverage != 0 -> 256
+        true -> 0
+      end
+
+    ages = List.replace_at(List.duplicate(@second + width, 9), 2, hi - sample)
+    limits = [20_000, 20_000_000, 1000, 100, 0, 0] ++ List.duplicate(2 * @second, 9) ++ [50_000]
+    # At exactly ten seconds the linear and quadratic contributions
+    # are integral. One more ns rounds each up by one independently.
+    bound = angle + 50 + 10 * speed + 50 * growth + 2 * width
+    {knowledge, margin} = if stale, do: {0, 0}, else: {50, 50_000 - bound}
+
+    expected =
+      IO.iodata_to_binary([
+        coverage,
+        prefix,
+        <<1, 1, 511::little-16, unknown::little-16>>,
+        List.duplicate(2, 9),
+        words([380 * @second, now, hi] ++ ages ++ limits),
+        <<0::256, 19_000::little-128, 19_000_000::little-128, knowledge::little-signed-128,
+          margin::little-signed-128, 2>>
+      ])
+
+    compare(name, now, :assessment, expected, reply)
+
+    unless stale do
       assert s.mode == 0 and abs(s.measured - s.q) * @degrees <= 50
-      assert margin > 0 and peak <= 50_000 - margin
+      assert abs(s.measured) * @degrees <= angle
+      assert abs(s.w) * @degrees <= speed
+      assert peak < 50_000 and peak <= bound
     end
 
     ground = ShadowStudy.ground(put_in(row, ["truth", "tracking"], peak))
     assert ShadowStudy.rank(outcome) <= ShadowStudy.rank(ground)
     {outcome, ground, peak, margin}
+  end
+
+  defp words(values), do: for(n <- values, into: <<>>, do: <<n::little-64>>)
+
+  defp replace(bytes, at, field) do
+    size = byte_size(field)
+    <<head::binary-size(at), _::binary-size(size), tail::binary>> = bytes
+    head <> field <> tail
+  end
+
+  defp compare(name, now, kind, expected, actual) do
+    if expected != actual do
+      at = :binary.longest_common_prefix([expected, actual])
+      show = fn b -> if at < byte_size(b), do: :binary.at(b, at), else: :end end
+
+      flunk(
+        "#{name} at #{now} ns #{kind} byte #{at}: expected #{show.(expected)}, got #{show.(actual)}"
+      )
+    end
   end
 end
