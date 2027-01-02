@@ -187,6 +187,14 @@ impl Interval {
         if n < 8 * FS as u128 {
             return Ok(self.0 as i64 as f64 / FS as f64);
         }
+        // Common whole-second requests within the machine-word fast path
+        // have at most 18446 seconds, exactly representable in binary64.
+        if let Ok(ticks) = u64::try_from(n)
+            && ticks.is_multiple_of(FS as u64)
+        {
+            let whole = (ticks / FS as u64) as f64;
+            return Ok(if self.0 < 0 { -whole } else { whole });
+        }
         let value = project(n)?;
         Ok(if self.0 < 0 { -value } else { value })
     }
