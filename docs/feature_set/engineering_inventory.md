@@ -80,8 +80,11 @@ The [observation replay](../../packages/orbital_bench/dev/observation.md)
 separately exercises navigation and shadow decisions. Neither grants operational authority.
 Resources also owns [single-slot continuity](../../packages/orbital_resources/docs/shadow_continuity.md).
 The [external consumer](../../examples/shadow_continuity_consumer/README.md)
-supplies simulated storage and attested time and generation evidence. This
-extracts a Rust test protocol. Ground evaluation and OTP retry remain independent.
+supplies simulated storage and attested time and generation evidence.
+The [fixed observation review](shared_rust_disconnected_review.md) checks
+both frames through the simulated protocol after the host run. Ground
+evaluation and OTP retry remain independent. Neither example replaces
+production Elixir arithmetic.
 
 ## How to move a calculation
 

@@ -64,9 +64,11 @@ worker loss. Two loopback workers share one machine and filesystem.
   rate in rad/s, four wheel momenta in N m s, four applied torques in N m
   and estimated quaternion w and z). Two composed 1,032-byte frames and the
   projected rows follow. The terminal diagnostics retain the preceding
-  torque. The terminal decision starts no hold. A separate continuity
-  experiment can consume each frame in order and compare its 418-byte reply
-  before any simulated commit. Keep retained state outside this loop.
+  torque. The terminal decision starts no hold. The [post-run check](src/review.rs)
+  compares each 418-byte reply with the result of simulated continuity,
+  withholding execute until verified readback. Retained state stays outside
+  the loop. See the [independent review](../../docs/feature_set/shared_rust_disconnected_review.md)
+  for the fault controls and complete ground comparison.
 
 ## Limits
 
@@ -119,7 +121,7 @@ to remove this experiment. No artifact migration is needed.
 
 ## Host cost
 
-On macOS arm64 with Rust 1.100.0 release, 500 warmed runs including decode,
+Before adding post-run continuity checks, on macOS arm64 with Rust 1.100.0 release, 500 warmed runs including decode,
 simulation and in-memory trace construction had median times of 255.75 µs
 for nominal replay, 260.88 µs for regenerated sensors, 259.83 µs for the
 fault schedule and 260.33 µs for the outage. The bench walk alone took

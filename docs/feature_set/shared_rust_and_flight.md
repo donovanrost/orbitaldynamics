@@ -433,6 +433,8 @@ integrated result can claim only the components actually exercised. Compare each
 shared algorithm locally, on distributed BEAM workers and on a standalone target
 using the same scientific inputs and declared budgets.
 
+The [fixed observation review](shared_rust_disconnected_review.md) checks
+advisory containment and restart separately from the held moving study.
 The [single-slot replay](../../packages/orbital_resources/docs/shadow_continuity.md)
 checks simulated restart using caller-attested storage and time. It cannot
 authorize a command or update actual resources.

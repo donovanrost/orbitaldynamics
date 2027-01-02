@@ -236,6 +236,9 @@ caller supply. Libraries never fetch them.
 
 ## Shadow decisions
 
+See the [fixed observation review](shared_rust_disconnected_review.md)
+for the supplied-reference checks and limits on restart evidence.
+
 Keep [SHDW](../../packages/orbital_resources/docs/shadow_decision_contract.md)
 and all existing grants unchanged. In the combined study score knowledge,
 tracking and [absolute pointing](https://ecss.nl/wp-content/uploads/2008/11/ECSS-E-ST-60-10C%2815November2008%29.pdf)

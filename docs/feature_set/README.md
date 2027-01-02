@@ -15,6 +15,7 @@ Use this directory as the reference map; the prioritization layer is
 - [Integrated observation review](shared_rust_gnc_review.md) — original host study criteria.
 - [Guidance, estimation and wheel fault review](shared_rust_gnc_study_review.md) — earlier study criteria.
 - [Navigation, receiver and force fidelity review](shared_rust_gnc_navigation_review.md) — earlier study criteria.
+- [Disconnected fixed observation](shared_rust_disconnected_review.md) — containment, restart and remaining integration checks.
 - [Moving observation, attitude verification and disturbance review](shared_rust_gnc_integration_review.md) — current decisions and exit criteria.
 
 - [current_capability_snapshot.md](current_capability_snapshot.md)
