@@ -5,9 +5,10 @@ Read the root [README](README.md) first for the package map and conventions.
 ## Planning work
 
 Use [GitHub Issues](https://github.com/donovanrost/orbitaldynamics/issues) for
-the roadmap. Choose additive Rust foundation work from open children of the
+the roadmap. For additive Rust foundation work, start with the
 [Ortzi tracker](https://github.com/donovanrost/orbitaldynamics/issues?q=is%3Aissue+in%3Atitle+%22Ortzi+%E2%80%94+Product+development+and+scientific+foundations%22).
-Check the discussion, dependencies and holds. Migration of existing ground
+Follow the relevant domain epic to an open child issue and check its
+discussion, dependencies and holds. Migration of existing ground
 callers remains paused pending a separate decision on the
 [migration tracker](https://github.com/donovanrost/orbitaldynamics/issues?q=is%3Aissue+in%3Atitle+%22Rust+engineering+migration+with+distributed+Elixir%2FOTP+execution%22).
 Check the domain epic and search for existing work before opening a child

@@ -91,13 +91,15 @@ tools/gate --affected      # warnings-as-errors compile, format, test-compile, l
 
 - Before implementation or prototyping, trace actual callers, ownership, dependencies, data flow,
   duplicated logic and independent checks. Compare the current structure with the strongest viable
-  alternative, including adoption and interoperability. Record the choice and rationale on the issue,
-  separating prerequisites, changes needed now and deferrals. If no prior refactor is
-  needed, explain why. Resolve prerequisites first. Revisit the decision if new evidence or a rebase changes the
-  assumptions. At review, confirm the intended structure and report remaining debt. Preserve independent
-  verification. Favor maintainable ownership and reuse over speed of delivery.
-- Start a new experiment only if an unresolved question could materially change a specific implementation
-  decision, after recording the decision, options, distinguishing test case and stopping criterion on the issue.
+  alternative, including adoption and interoperability. Record the choice and rationale on the
+  issue, separating prerequisites, changes needed now and deferrals. If no prior refactor is
+  needed, explain why. Resolve prerequisites first. Revisit the decision if new evidence or a
+  rebase changes the assumptions. At review, confirm the intended structure and report remaining
+  debt. Preserve independent verification. Favor maintainable ownership and reuse over speed of
+  delivery.
+- Start a new experiment only if an unresolved question could materially change a specific
+  implementation decision, after recording the decision, options, distinguishing test case and
+  stopping criterion on the issue.
 - Run `tools/test`, never the full suites. Run one `mix test` at a time; memory is limited.
 - Finish `tools/gate --affected` clean before reporting work done.
 - Do not commit generated junk (`_build`, `deps`, `tmp/`, databases, logs) or scratch notes and

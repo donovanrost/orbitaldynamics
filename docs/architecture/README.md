@@ -16,7 +16,7 @@ schedule a release.
 
 **Active development.** Build the foundations as new Rust workspace members.
 The first portable foundations cover quantities, time and moving frames.
-The standalone host orbit SDK is designed to use those foundations and a
+A small standalone host orbit SDK follows, using those foundations and a
 shared point-mass law with independently checked local sensitivities. Keep
 the libraries usable from Cargo without a ground runtime. Keep packages
 private pending release review.
