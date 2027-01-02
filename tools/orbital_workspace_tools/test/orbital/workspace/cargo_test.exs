@@ -1001,6 +1001,12 @@ defmodule Orbital.Workspace.CargoTest do
       assert :orbital_bench in TestPlan.cargo_owners([to])
     end
 
+    denbora = "crates/orbital_foundation_denbora/src/lib.rs"
+    names = select.({:files, [denbora]})
+    assert [:cargo, :orbital_workspace_tools] -- names == []
+    refute :orbital_foundation in names
+    refute :orbital_astro in names
+
     tag = "crates/orbital_foundation_estimate_tag/src/lib.rs"
     names = select.({:files, [tag]})
 

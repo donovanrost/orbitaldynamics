@@ -357,7 +357,7 @@ results to the existing status terms and scalar fallback requests. The [standalo
 queries SGP4 directly. Production dispatch still uses sampled ground batches.
 
 
-The [workspace](../../Cargo.toml) has fourteen portable libraries,
+The [workspace](../../Cargo.toml) has fifteen portable libraries,
 forty-two host libraries, one test support crate and one bench harness. Of the 41 package-local native
 roots, 39 are bindings or binding helpers. The other two are the observation
 experiment and the control target. Two more development experiments live

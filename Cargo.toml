@@ -42,6 +42,7 @@ members = [
     "crates/orbital_orientation",
     "crates/orbital_attitude_wheel_plant",
     "packages/orbital_bench/native/observation",
+    "crates/orbital_foundation_denbora",
     "crates/orbital_foundation_estimate_tag",
     "crates/orbital_foundation_neurri",
     "crates/orbital_foundation_rotation",

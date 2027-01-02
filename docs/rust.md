@@ -4,8 +4,12 @@ See the [portable vector and rotation decision](rust_math_conventions.md) before
 
 Consult the [foundation decisions](rust_foundations.md) for time, frames, units, matrices and ground calls.
 
+For resolved TAI labels, use [Denbora](../crates/orbital_foundation_denbora/src/lib.rs).
+Keep the exact requested stop and call `stop.since(start).seconds()?` only at
+the solver boundary. Context revisions and civil resolution stay with the caller.
+
 Run these commands at the repository root. The [virtual workspace](../Cargo.toml)
-contains fourteen portable libraries, forty-two host libraries, one test support crate and a bench
+contains fifteen portable libraries, forty-two host libraries, one test support crate and a bench
 observation harness. It requires a host linker and Rust
 1.91.0 or later. No Erlang, Rustler, registry cache or network is needed after
 toolchain installation.
@@ -434,6 +438,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | --- | --- | --- | --- | --- | --- |
 | foundation | [orbital_foundation_rotation](../crates/orbital_foundation_rotation/src/lib.rs) | Portable | 1.91 | default | — |
 | foundation | [orbital_foundation_neurri](../crates/orbital_foundation_neurri/src/lib.rs) | Portable | 1.91 | default | — |
+| foundation | [orbital_foundation_denbora](../crates/orbital_foundation_denbora/src/lib.rs) | Portable | 1.91 | default | — |
 | foundation | [orbital_foundation_estimate_tag](../crates/orbital_foundation_estimate_tag/src/lib.rs) | Portable | 1.91 | default | — |
 | resources | [orbital_resources_shadow_observation](../crates/orbital_resources_shadow_observation/src/lib.rs) | Portable | 1.91 | default (test opt-level 2) | foundation/estimate_tag |
 | mission_analysis | [orbital_mission_analysis_power_balance](../crates/orbital_mission_analysis_power_balance/src/lib.rs) | Portable | 1.91 | default | — |
