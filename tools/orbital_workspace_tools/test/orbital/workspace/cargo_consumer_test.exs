@@ -5,8 +5,9 @@ defmodule Orbital.Workspace.CargoConsumerTest do
 
   @rows """
   portable orbital_a 1.91 crates/fam
-  support orbital_b 1.91 crates/fam/fam-part
-  host orbital_a 1.91 crates/fam/fam-other
+  host orbital_b 1.91 crates/fam/fam-part
+  portable orbital_a 1.91 crates/fam/fam-other
+  support orbital_a 1.91 crates/fam/fam-support
   portable orbital_x 1.91 crates/orbital_x
   """
 
@@ -27,7 +28,7 @@ defmodule Orbital.Workspace.CargoConsumerTest do
 
   test "Thumb includes portable and support packages at either depth", %{root: root} do
     {list, 0} = System.cmd(Path.join(root, "tools/check_portable_targets"), ["--list"])
-    assert String.split(list) == ~w(fam fam-part orbital_x)
+    assert String.split(list) == ~w(fam fam-other fam-support orbital_x)
   end
 
   test "missing and ambiguous consumer paths fail in both modes", %{root: root} do
@@ -54,8 +55,14 @@ defmodule Orbital.Workspace.CargoConsumerTest do
       "[workspace]\nresolver = \"2\"\nmembers = #{inspect(dirs)}\n"
     )
 
+    edges = %{
+      "fam-part" => ~s(fam = { path = ".." }),
+      "fam" => ~s(fam-other = { path = "fam-other" })
+    }
+
     for dir <- dirs do
-      write_package(Path.join(root, dir), Path.basename(dir), "")
+      name = Path.basename(dir)
+      write_package(Path.join(root, dir), name, Map.get(edges, name, ""))
     end
 
     git = fn args ->
@@ -96,7 +103,19 @@ defmodule Orbital.Workspace.CargoConsumerTest do
       cargo = fn args -> System.cmd("cargo", args, cd: app, env: env) end
       if rev != "", do: assert(match?({_, 0}, cargo.(["fetch"])))
       {json, 0} = cargo.(~w(metadata --format-version 1 --offline))
-      packages = Map.new(JSON.decode!(json)["packages"], &{&1["name"], &1})
+      metadata = JSON.decode!(json)
+      packages = Map.new(metadata["packages"], &{&1["name"], &1})
+      assert map_size(packages) == length(metadata["packages"])
+      assert map_size(packages) == length(dirs) + 1
+
+      nodes = Map.new(metadata["resolve"]["nodes"], &{&1["id"], &1["dependencies"]})
+      client_deps = Map.fetch!(nodes, packages["client"]["id"])
+
+      for {from, to} <- [{"fam-part", "fam"}, {"fam", "fam-other"}] do
+        id = packages[to]["id"]
+        assert id in client_deps
+        assert Map.fetch!(nodes, packages[from]["id"]) == [id]
+      end
 
       for dir <- dirs do
         package = Map.fetch!(packages, Path.basename(dir))
