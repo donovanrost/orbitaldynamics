@@ -626,6 +626,7 @@ defmodule Orbital.Workspace.CargoTest do
     refute Enum.any?(edges, fn {from, _, _} -> from == rotation end)
 
     assert Enum.sort(for {from, ^rotation, kind} <- edges, do: {from, kind}) == [
+             {"crates/ardatz", nil},
              {"crates/orbital_attitude_agility", nil},
              {"crates/orbital_attitude_articulation", nil},
              {"crates/orbital_attitude_control", nil},
