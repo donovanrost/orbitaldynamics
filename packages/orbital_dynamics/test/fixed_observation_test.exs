@@ -60,7 +60,7 @@ defmodule FixedObservationTest do
         FixedObservation,
         cases,
         [:orbital_resources, :orbital_activity],
-        [ShadowFrame, ShadowStudy]
+        [ShadowFrame, ShadowStudy, FixedAdvisory]
       )
 
     assert length(results) == length(cases)
@@ -69,5 +69,51 @@ defmodule FixedObservationTest do
     assert Enum.count(scores, fn {a, _, _, _} -> a == "execute" end) == 8
     assert Enum.count(scores, fn {a, b, _, _} -> a != b end) == 6
     IO.inspect(Enum.map(results, &{&1.name, &1.scores, &1.gaps}), limit: :infinity)
+
+    read = fn file ->
+      Path.join(dir, "src/" <> file)
+      |> File.stream!()
+      |> Stream.drop(1)
+      |> Enum.map(&String.split/1)
+    end
+
+    expected = Map.new(read.("expected.txt"), fn [id | events] -> {id, events} end)
+
+    jobs =
+      for [id, physical, b, r, h] <- read.("cases.txt") do
+        %{
+          name: {"--audit", id},
+          physical: physical,
+          input: {id, b, r, h},
+          events: Map.fetch!(expected, id),
+          binary: binary,
+          identity: identity,
+          plan: plan
+        }
+      end
+
+    assert length(jobs) == map_size(expected)
+    assert length(Enum.uniq_by(jobs, & &1.name)) == length(jobs)
+
+    {us, results} =
+      :timer.tc(fn ->
+        OrbitalDynamics.ReplayWorkers.check(
+          FixedObservation,
+          jobs,
+          [:orbital_resources, :orbital_activity],
+          [ShadowFrame, ShadowStudy, FixedAdvisory]
+        )
+      end)
+
+    {[control], supported} = Enum.split_with(results, &(&1.name == {"--audit", "false"}))
+    assert control.releases == 1
+    assert hd(supported).releases == 1 and Enum.at(supported, 1).releases == 1
+    scores = Enum.flat_map(supported, & &1.scores)
+
+    IO.inspect(
+      {us, length(supported), Enum.sum(Enum.map(supported, & &1.releases)),
+       Enum.frequencies_by(scores, fn {a, b, _, _} -> {a, b} end)},
+      label: "combined us, histories, releases and raw comparisons"
+    )
   end
 end

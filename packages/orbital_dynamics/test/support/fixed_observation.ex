@@ -9,8 +9,9 @@ defmodule FixedObservation do
 
   def run(job) do
     for {path, digest} <- job.identity, do: assert(hash(path) == digest)
-    {kind, name} = job.name
-    {bytes, 0} = System.cmd(job.binary, [kind, name])
+    {kind, id} = job.name
+    name = Map.get(job, :physical, id)
+    {bytes, 0} = System.cmd(job.binary, [kind, id])
 
     <<n::little-32, states::binary-size(n * 105), frames::binary-size(2064), trace::binary>> =
       bytes
@@ -39,7 +40,7 @@ defmodule FixedObservation do
 
     peaks = reconstruct(rows)
 
-    {<<>>, scores} =
+    {audit, scores} =
       Enum.reduce(Enum.with_index(rows), {trace, []}, fn {s, k}, {data, scores} ->
         <<mode, _::binary-size(136), rest::binary>> = data
         assert mode == s.mode
@@ -67,7 +68,7 @@ defmodule FixedObservation do
           <<reply::binary-size(419), tail::binary>> = rest
           frame = binary_part(frames, if(k == 300, do: 0, else: 1032), 1032)
           peak = Enum.slice(peaks, k, 10) |> Enum.max()
-          row = Map.fetch!(job.plan, k)
+          row = FixedAdvisory.view(job, k, Map.fetch!(job.plan, k))
           {tail, [assess(name, s, frame, reply, peak, row) | scores]}
         else
           {rest, scores}
@@ -84,7 +85,15 @@ defmodule FixedObservation do
       end
 
     assert gaps == expected_gaps
-    %{name: job.name, trace: :crypto.hash(:sha256, bytes), scores: scores, gaps: gaps}
+    releases = FixedAdvisory.check(job, audit)
+
+    %{
+      name: job.name,
+      releases: releases,
+      trace: :crypto.hash(:sha256, bytes),
+      scores: scores,
+      gaps: gaps
+    }
   end
 
   # Reconstruct from initial conditions and actual applied torques, without
@@ -118,7 +127,10 @@ defmodule FixedObservation do
     peaks
   end
 
-  defp assess(name, s, frame, reply, peak, row) do
+  defp assess(name, s, frame, reply, peak, v) do
+    row = v.row
+    resources = FixedAdvisory.resources(v)
+
     {coverage, outcome, reason} =
       cond do
         s.at == 300 * @second -> {0, "defer", "window_not_open"}
@@ -128,7 +140,14 @@ defmodule FixedObservation do
         true -> {0, "execute", "ready"}
       end
 
-    prefix = ShadowFrame.expected(%{row | "shadow" => outcome, "reasons" => [reason]})
+    {outcome, reasons} =
+      cond do
+        v.foreign -> {"inhibit", ["authorization_conflict"]}
+        resources.reasons != [] -> {"defer", resources.reasons}
+        true -> {outcome, [reason]}
+      end
+
+    prefix = ShadowFrame.expected(%{row | "shadow" => outcome, "reasons" => reasons})
     stale = reason == "pointing_unknown"
     width = if coverage == 1, do: 1, else: 0
     now = s.at
@@ -163,9 +182,19 @@ defmodule FixedObservation do
       |> replace(992, if(coverage == 0, do: <<2>>, else: <<1>>))
       |> replace(1008, words([speed, growth]))
 
-    compare(name, now, :frame, predicted, frame)
+    predicted =
+      Enum.reduce([0, 1], predicted, fn i, bytes ->
+        if Enum.at(v.binding, i) == 0 do
+          replace(bytes, 672 + 32 * i, words([now - Enum.at(v.ages, i), now - @second]))
+        else
+          replace(bytes, 672 + 32 * i, <<0::256>>)
+        end
+      end)
 
-    # All nine samples are present. Invalid evidence still carries an age.
+    predicted = if v.foreign, do: replace(predicted, 256, "B"), else: predicted
+    compare(v.id, now, :frame, predicted, frame)
+
+    # Present but invalid evidence still carries an age.
     unknown =
       cond do
         stale -> 4
@@ -173,7 +202,8 @@ defmodule FixedObservation do
         true -> 0
       end
 
-    ages = List.replace_at(List.duplicate(@second + width, 9), 2, hi - sample)
+    ages = Enum.map(v.ages, &(&1 + width)) ++ [hi - sample | List.duplicate(@second + width, 6)]
+    unknown = unknown + resources.unknown
     limits = [20_000, 20_000_000, 1000, 100, 0, 0] ++ List.duplicate(2 * @second, 9) ++ [50_000]
     # At exactly ten seconds the linear and quadratic contributions
     # are integral. One more ns rounds each up by one independently.
@@ -184,14 +214,23 @@ defmodule FixedObservation do
       IO.iodata_to_binary([
         coverage,
         prefix,
-        <<1, 1, 511::little-16, unknown::little-16>>,
+        <<1, 1, resources.mask::little-16, unknown::little-16>>,
         List.duplicate(2, 9),
         words([380 * @second, now, hi] ++ ages ++ limits),
-        <<0::256, 19_000::little-128, 19_000_000::little-128, knowledge::little-signed-128,
-          margin::little-signed-128, 2>>
+        <<0::256, resources.battery::little-signed-128, resources.recorder::little-signed-128,
+          knowledge::little-signed-128, margin::little-signed-128, 2>>
       ])
 
-    compare(name, now, :assessment, expected, reply)
+    expected =
+      if v.foreign do
+        # An admission conflict retains the submitted foreign slot and has no clock or margins.
+        <<coverage, 0, 16::little-32, 0::72, 1, 5, 1, binary_part(predicted, 240, 65)::binary,
+          0::size(335 * 8), 2>>
+      else
+        expected
+      end
+
+    compare(v.id, now, :assessment, expected, reply)
 
     unless stale do
       assert s.mode == 0 and abs(s.measured - s.q) * @degrees <= 50
@@ -201,7 +240,13 @@ defmodule FixedObservation do
     end
 
     ground = ShadowStudy.ground(put_in(row, ["truth", "tracking"], peak))
-    assert ShadowStudy.rank(outcome) <= ShadowStudy.rank(ground)
+
+    if v.id == "false" and now == 360 * @second do
+      assert {outcome, ground} == {"execute", "defer"}
+    else
+      assert ShadowStudy.rank(outcome) <= ShadowStudy.rank(ground)
+    end
+
     {outcome, ground, peak, margin}
   end
 
@@ -209,11 +254,11 @@ defmodule FixedObservation do
 
   defp replace(bytes, at, field) do
     size = byte_size(field)
-    <<head::binary-size(at), _::binary-size(size), tail::binary>> = bytes
+    <<head::binary-size(^at), _::binary-size(^size), tail::binary>> = bytes
     head <> field <> tail
   end
 
-  defp compare(name, now, kind, expected, actual) do
+  def compare(name, now, kind, expected, actual) do
     if expected != actual do
       at = :binary.longest_common_prefix([expected, actual])
       show = fn b -> if at < byte_size(b), do: :binary.at(b, at), else: :end end
