@@ -17,9 +17,96 @@ defmodule Orbital.Workspace.CargoTest do
     JSON.decode!(output)
   end
 
+  # Naming exemptions only. Remove each exemption when its package moves.
+  @legacy ~w(
+    orbital_astro_ephemeris
+    orbital_astro_forces
+    orbital_astro_gravity
+    orbital_astro_numerical
+    orbital_astro_surface_forces
+    orbital_attitude_agility
+    orbital_attitude_articulation
+    orbital_attitude_control
+    orbital_attitude_envelope
+    orbital_attitude_phase
+    orbital_attitude_simulation
+    orbital_attitude_slew
+    orbital_attitude_test_support
+    orbital_attitude_vehicle
+    orbital_attitude_wheel_plant
+    orbital_campaign_feasibility
+    orbital_campaign_strategy
+    orbital_contacts_capacity
+    orbital_contacts_contention
+    orbital_contacts_network
+    orbital_data_storage_ledger
+    orbital_data_storage_recorder
+    orbital_estimation_filter
+    orbital_estimation_fit
+    orbital_estimation_measurement
+    orbital_estimation_navigation
+    orbital_events_access
+    orbital_foundation_estimate_tag
+    orbital_foundation_rotation
+    orbital_j2
+    orbital_link_pass
+    orbital_maneuver_design_budget
+    orbital_maneuver_design_targeting
+    orbital_mission_analysis_articulated
+    orbital_mission_analysis_battery_circuit
+    orbital_mission_analysis_electrothermal
+    orbital_mission_analysis_hold
+    orbital_mission_analysis_mesh
+    orbital_mission_analysis_power_balance
+    orbital_mission_analysis_power_loop
+    orbital_mission_analysis_scheduling
+    orbital_mission_analysis_solar
+    orbital_mission_analysis_thermal
+    orbital_mission_analysis_timeline
+    orbital_optimization_ranking
+    orbital_optimization_search
+    orbital_orientation
+    orbital_propulsion_system
+    orbital_reflector_illumination
+    orbital_replanning_repair
+    orbital_resources_energy
+    orbital_resources_projection
+    orbital_resources_shadow_observation
+    orbital_sgp4_ephemeris
+    orbital_sgp4_model
+    orbital_trajectory
+  )
+  @pending ~w(orbital_foundation_neurri orbital_foundation_denbora)
   @astro_names ~w(orbital_orientation orbital_j2 orbital_trajectory)
+  @reserved ~w(
+    orbital core alloc std proc_macro test
+    as break const continue crate else enum extern false fn for if impl in let loop
+    match mod move mut pub ref return self static struct super trait true type unsafe
+    use where while async await dyn abstract become box do final gen macro override
+    priv try typeof unsized virtual yield
+  )
 
-  defp member_owner!(dir, package, member, owners) do
+  defp import_name(name), do: String.replace(name, "-", "_")
+
+  defp check_names!(packages) do
+    for {name, entries} <- Enum.group_by(packages, &String.downcase(import_name(&1["name"]))) do
+      assert length(entries) == 1,
+             "Ambiguous Cargo name #{name}: #{inspect(Enum.map(entries, & &1["manifest_path"]))}"
+    end
+  end
+
+  defp check_exemptions!(inventory) do
+    for name <- @legacy do
+      assert Map.has_key?(inventory, "crates/" <> name), "Stale Cargo exemption #{name}"
+    end
+  end
+
+  defp check_family!(family) do
+    assert family =~ ~r/\A[a-z][a-z0-9]*\z/ and family not in @reserved,
+           "Invalid Cargo family #{family}"
+  end
+
+  defp member_owner!(dir, package, member, owners, inventory) do
     %{class: class, owner: owner, floor: floor} = member
     name = package["name"]
     assert owner in owners, "Unknown Cargo owner #{owner}"
@@ -27,15 +114,35 @@ defmodule Orbital.Workspace.CargoTest do
 
     case {class, Path.split(dir)} do
       {kind, ["crates", ^name]} when kind in ["portable", "host", "support"] ->
-        if name in @astro_names do
-          assert owner == :orbital_astro and kind == "host",
-                 "Incorrect owner or class for #{name}"
-        else
-          assert String.starts_with?(name, "#{owner}_"), "Incorrect owner for #{name}"
+        cond do
+          name in @astro_names ->
+            assert owner == :orbital_astro and kind == "host",
+                   "Incorrect owner or class for #{name}"
+
+          name in @pending ->
+            assert owner == :orbital_foundation and kind == "portable",
+                   "Incorrect owner or class for #{name}"
+
+          name in @legacy ->
+            prefixes = Enum.filter(owners, &String.starts_with?(name, "#{&1}_"))
+
+            assert owner == Enum.max_by(prefixes, &byte_size(Atom.to_string(&1)), fn -> nil end),
+                   "Incorrect owner for #{name}"
+
+          true ->
+            check_family!(name)
         end
 
+      {kind, ["crates", family, ^name]} when kind in ["portable", "host", "support"] ->
+        check_family!(family)
+        assert Map.has_key?(inventory, "crates/" <> family), "Missing primary for #{name}"
+
+        assert name =~ ~r/\A#{family}(-[a-z][a-z0-9]*)+\z/ and import_name(name) not in @reserved,
+               "Invalid companion #{name}"
+
       {"harness", ["packages", package, "native", harness]} ->
-        assert package == Atom.to_string(owner) and name == "#{package}_#{harness}"
+        assert package == Atom.to_string(owner) and name == "#{package}_#{harness}",
+               "Incorrect harness owner or name for #{name}"
 
       _ ->
         flunk("Unexpected Cargo layout for #{name}: #{dir}")
@@ -75,6 +182,7 @@ defmodule Orbital.Workspace.CargoTest do
     end
 
     assert [lib] = Enum.filter(targets, &(&1["kind"] == ["lib"]))
+    assert lib["name"] == import_name(package["name"]), "Unexpected library name in #{dir}"
     assert lib["src_path"] == Path.join(dir, "src/lib.rs")
 
     if class != "host" do
@@ -155,6 +263,7 @@ defmodule Orbital.Workspace.CargoTest do
     workspace = metadata(root, "Cargo.toml")
 
     inventory = TestPlan.cargo_inventory()
+    check_exemptions!(inventory)
     owners = Map.keys(Map.take(projects, Map.keys(registry)))
 
     members =
@@ -162,7 +271,7 @@ defmodule Orbital.Workspace.CargoTest do
         dir = package["manifest_path"] |> Path.dirname() |> Path.relative_to(root)
         member = Map.fetch!(inventory, dir)
         check_library!(Path.dirname(package["manifest_path"]), package, member.class)
-        {dir, member_owner!(dir, package, member, owners)}
+        {dir, member_owner!(dir, package, member, owners, inventory)}
       end)
 
     check_members!(members)
@@ -187,8 +296,8 @@ defmodule Orbital.Workspace.CargoTest do
     {listed, 0} = System.cmd(Path.join(root, "tools/check_portable_targets"), ["--list"])
     check_thumb!(String.split(listed), expected)
 
-    dependencies =
-      Enum.flat_map(manifests, fn manifest ->
+    packages =
+      for manifest <- manifests do
         dir = Path.dirname(manifest)
         info = if Map.has_key?(members, dir), do: workspace, else: metadata(root, manifest)
         expected = if Map.has_key?(members, dir), do: root, else: Path.join(root, dir)
@@ -196,11 +305,18 @@ defmodule Orbital.Workspace.CargoTest do
         assert File.regular?(Path.join(expected, "Cargo.lock"))
         package = Enum.find(info["packages"], &(&1["manifest_path"] == Path.join(root, manifest)))
 
-        for dep <- package["dependencies"] do
-          to = if path = dep["path"], do: Path.relative_to(path, root)
-          {dir, to, dep}
-        end
-      end)
+        assert package, "Missing package for #{manifest}"
+        package
+      end
+
+    check_names!(packages)
+
+    dependencies =
+      for package <- packages, dep <- package["dependencies"] do
+        dir = package["manifest_path"] |> Path.dirname() |> Path.relative_to(root)
+        to = if path = dep["path"], do: Path.relative_to(path, root)
+        {dir, to, dep}
+      end
 
     check_edges!(classes, dependencies, TestPlan.cargo_edges())
 
@@ -271,14 +387,14 @@ defmodule Orbital.Workspace.CargoTest do
   } do
     path = Path.join(dir, "src/lib.rs")
     File.mkdir_p!(Path.dirname(path))
-    lib = %{"kind" => ["lib"], "src_path" => path}
+    lib = %{"name" => "sample", "kind" => ["lib"], "src_path" => path}
 
     for class <- ["portable", "support"],
         source <- ["", "#![cfg_attr(not(test), no_std)]", "/*\n#![no_std]\n*/"] do
       File.write!(path, source)
 
       assert_raise ExUnit.AssertionError, ~r/unconditional no_std/, fn ->
-        check_library!(dir, %{"targets" => [lib]}, class)
+        check_library!(dir, %{"name" => "sample", "targets" => [lib]}, class)
       end
     end
 
@@ -286,7 +402,7 @@ defmodule Orbital.Workspace.CargoTest do
 
     for kind <- ["proc-macro", "custom-build"] do
       assert_raise ExUnit.AssertionError, ~r/Unsupported target/, fn ->
-        check_library!(dir, %{"targets" => [lib, %{"kind" => [kind]}]})
+        check_library!(dir, %{"name" => "sample", "targets" => [lib, %{"kind" => [kind]}]})
       end
     end
   end
@@ -326,12 +442,17 @@ defmodule Orbital.Workspace.CargoTest do
   end
 
   test "classification binds the package name, layout, floor and registered owner" do
-    owners = [:orbital_a, :orbital_astro]
-    package = %{"name" => "orbital_a_core", "rust_version" => "1.91"}
-    member = %{class: "portable", owner: :orbital_a, floor: "1.91"}
-    dir = "crates/orbital_a_core"
+    owners = [:orbital_a, :orbital_astro, :orbital_attitude, :orbital, :orbital_foundation]
+    package = %{"name" => "orbital_attitude_control", "rust_version" => "1.91"}
+    member = %{class: "portable", owner: :orbital_attitude, floor: "1.91"}
+    dir = "crates/orbital_attitude_control"
 
     for {path, spec, entry, reason} <- [
+          {dir, package, %{member | owner: :orbital}, ~r/Incorrect owner/},
+          {"packages/orbital_a/native/core", package, %{member | class: "harness"},
+           ~r/harness owner/},
+          {"crates/orbital_j2", %{package | "name" => "orbital_j2"},
+           %{member | owner: :orbital_astro}, ~r/Incorrect owner or class/},
           {dir, package, %{member | class: "harness"}, ~r/layout/},
           {"packages/orbital_a/native/core", package, member, ~r/layout/},
           {"packages/orbital_a/native/core", package, %{member | class: "host"}, ~r/layout/},
@@ -343,8 +464,73 @@ defmodule Orbital.Workspace.CargoTest do
            ~r/Incorrect owner/}
         ] do
       assert_raise ExUnit.AssertionError, reason, fn ->
-        member_owner!(path, spec, entry, owners)
+        member_owner!(path, spec, entry, owners, %{})
       end
+    end
+  end
+
+  test "family names and imports are unambiguous across workspace and excluded roots" do
+    inventory =
+      CargoInventory.parse!(
+        "portable orbital_a 1.91 crates/fam\nhost orbital_b 1.91 crates/fam/fam-part"
+      )
+
+    owners = [:orbital_a, :orbital_b, :orbital_foundation]
+
+    check = fn dir, name, row ->
+      member_owner!(dir, %{"name" => name, "rust_version" => "1.91"}, row, owners, inventory)
+    end
+
+    primary = inventory["crates/fam"]
+    assert check.("crates/fam", "fam", primary) == :orbital_a
+
+    assert check.("crates/fam/fam-part", "fam-part", inventory["crates/fam/fam-part"]) ==
+             :orbital_b
+
+    for name <- ~w(orbital orbital_a_extra orbital-new fam_part core async 2fam Fam fam-part) do
+      assert_raise ExUnit.AssertionError, ~r/Invalid Cargo family/, fn ->
+        check.("crates/" <> name, name, primary)
+      end
+    end
+
+    for {dir, name, reason} <- [
+          {"crates/fam/fam-part/deep", "deep", ~r/layout/},
+          {"crates/fam/part", "fam-part", ~r/layout/},
+          {"crates/fam/part", "part", ~r/Invalid companion/},
+          {"crates/fam/fam_part", "fam_part", ~r/Invalid companion/},
+          {"crates/other/other-part", "other-part", ~r/Missing primary/}
+        ] do
+      assert_raise ExUnit.AssertionError, reason, fn -> check.(dir, name, primary) end
+    end
+
+    for name <- @pending do
+      row = %{primary | owner: :orbital_foundation}
+      assert check.("crates/" <> name, name, row) == :orbital_foundation
+
+      for bad <- [primary, %{row | class: "host"}] do
+        assert_raise ExUnit.AssertionError, ~r/Incorrect owner or class/, fn ->
+          check.("crates/" <> name, name, bad)
+        end
+      end
+    end
+
+    assert_raise ExUnit.AssertionError, ~r/Stale Cargo exemption/, fn ->
+      check_exemptions!(inventory)
+    end
+
+    for {name, path} <- [{"fam_part", "crates/fam_part"}, {"Fam-Part", "packages/a/native/part"}] do
+      assert_raise ExUnit.AssertionError, ~r/Ambiguous Cargo name/, fn ->
+        check_names!([
+          %{"name" => "fam-part", "manifest_path" => "crates/fam/fam-part/Cargo.toml"},
+          %{"name" => name, "manifest_path" => path <> "/Cargo.toml"}
+        ])
+      end
+    end
+
+    lib = %{"kind" => ["lib"], "name" => "custom", "src_path" => "dir/src/lib.rs"}
+
+    assert_raise ExUnit.AssertionError, ~r/Unexpected library name/, fn ->
+      check_library!("dir", %{"name" => "fam-part", "targets" => [lib]}, "host")
     end
   end
 
