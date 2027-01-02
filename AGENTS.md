@@ -34,6 +34,12 @@ a boundary. Treat proposed flight capabilities as research.
 
 ## Reusable Rust
 
+Apply the [scientific API requirements](docs/rust_foundations.md#scientific-api-requirements)
+when designing or revising engineering interfaces. Show a simple typed call
+with default arithmetic and explain how advanced callers reuse the same
+physics. Record supported numerical representations, physical invariants
+and failure cases in the structural review.
+
 Put reusable Rust in [crates/](crates/README.md), one directory per Cargo package.
 Keep Rustler adapters in `packages/<owner>/native/` for Mix to build on demand.
 Record class, Mix owner, Rust minimum and directory in [crates/members](crates/members).

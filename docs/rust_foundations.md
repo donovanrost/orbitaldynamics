@@ -1,4 +1,48 @@
-# Foundation decisions for a recorded observation
+# Rust scientific foundations
+
+## Scientific API requirements
+
+New and redesigned engineering APIs must make ordinary calculations easy
+and expose advanced numerical analysis through the same physical model.
+Review both uses before committing to a public interface.
+
+- **Everyday use.** A downstream Rust caller must be able to construct a
+  physical state and propagate it with documented defaults, normally
+  `f64`. The caller should need no explicit scalar type, derivative seed,
+  backend, allocator or solver internals. Keep units, frame, epoch, model
+  assumptions and error handling visible.
+- **Physical correctness.** Encode dimensions, distinct physical meanings,
+  absolute values versus differences, frame direction and validated
+  invariants in types where known. Use compile-fail examples for invalid
+  combinations. Check dynamic frames, data provenance, epoch alignment
+  and numerical domains at runtime. Preserve these semantics at packed
+  boundaries and in derivative outputs.
+- **Advanced use.** Let callers choose appropriate arithmetic for the same
+  equations. Establish support for single and double precision, automatic
+  differentiation through second order, higher precision and validated
+  intervals on representative smooth models. Document support and limits
+  per model and target. Keep host-only dependencies out of portable builds.
+  A discrete planner need not implement scalar differentiation.
+- **Evidence.** Compare nominal values and sensitivities to independent
+  references. Declare tolerances, precision loss, singularities and the
+  treatment of events, saturation and solver branches. Document when a
+  derivative is undefined or an enclosure is inconclusive. Measure the
+  default path against the current implementation, including allocations
+  and binary size where relevant.
+
+For example, use one point-mass acceleration law for an ordinary orbit
+propagation and an advanced evaluation of the acceleration Jacobian with
+respect to position. The Jacobian has units of inverse seconds squared.
+Check it against the analytic gradient at an off-axis position. Reject the
+singular origin. A validated interval result needs a containment argument
+and outward rounding. Agreement at sampled points alone cannot prove it.
+
+## Foundation decisions for a recorded observation
+
+The review below applies to the existing replay and its published contracts.
+Use its evidence when evaluating an interface change. The requirements
+above describe how to design and verify new interfaces.
+
 
 **Retain the current interfaces.** The [recorded observation](../packages/orbital_bench/dev/observation.md)
 needs exact decisions about age and coverage. The continuous models need
