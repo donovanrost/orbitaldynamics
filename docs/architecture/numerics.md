@@ -1,6 +1,79 @@
 # Scientific computing for Ortzi
 
-## Recommended boundary
+## Decision for review
+
+Start with **typed physical inputs, an ordinary double-precision call and
+explicit analysis operations**. Share small expressions wherever arithmetic
+is smooth. Keep the data layout and numerical library behind the call. The
+[backend experiment](experiments/comparison/README.md) supports this choice
+for a point mass. The battery example shows why a derivative request needs
+its own outcome even when the physical state is well-defined.
+
+This is a design proposal. Production APIs and the workspace dependency
+policy are unchanged. The choice to make first is which physical questions
+the interface promises to answer. A solver or matrix library can be selected
+independently after the interface trials.
+
+### What the caller can ask
+
+The following sketch illustrates the proposed contract. These names are
+provisional and the snippet is not a published Rust API.
+
+```rust
+let state = orbit.propagate(duration)?;
+let a = gravity.acceleration(&state)?;
+let gradient = gravity.position_jacobian(&state)?;
+let bounds = gravity.enclose(&position_box)?;
+```
+
+The ordinary developer needs only the first line. The state carries its
+epoch, origin, frame, position and velocity. The force model binds its
+parameters explicitly. A position Jacobian maps a displacement in that
+frame to an acceleration change at a fixed epoch, velocity and parameter
+set. Its entries have units of inverse seconds squared. A bounding box
+has the same frame and epoch obligations. Requesting a gradient or a bound
+must identify an unsupported model, a singular domain, a nondifferentiable
+point or an inconclusive enclosure as appropriate. A zero derivative is a
+valid physical answer and must never stand for a missing capability.
+
+Use separate capabilities so a custom model that supplies only acceleration
+can still participate in a nominal solve. Expose specialized evaluation of
+a smooth law to authors of new models. Test that extension with a second
+independent force before making a shared scalar interface public.
+
+### Choices by execution environment
+
+| Concern | First choice | Evidence needed to change it |
+| --- | --- | --- |
+| Portable calculations | Fixed storage, caller-owned scratch, typed interfaces and explicit precision per kernel. Preserve existing arithmetic where exact replay is required. | Link for the target, measure memory and timing, and repeat the nominal, refusal and precision cases. The selected num-dual configuration requires std. |
+| Ordinary host analysis | Concrete f64 calls. Keep fixed arrays or the existing types in small kernels. | Compare a fixed-matrix backend using actual frame and covariance operations, including conversions. The earlier Thumb check covers compilation only. |
+| Specialist host analysis | Compare forward derivatives with independent analytic formulas. Keep num-dual as a host candidate behind an adapter. | Evaluate reverse mode for a scalar objective with many inputs. Require separate tests for event-time derivatives, replay cost and peak storage. |
+| Large host problems | Preserve the current [fit solver](../../crates/orbital_estimation_fit/src/lib.rs) and caller-controlled parallelism. | Compare blocked QR against a serial library configuration on real arcs, including rank loss, layout conversion and covariance recovery. Require end-to-end measurements before adding generated or accelerated kernels. |
+| Reference and bounds | Independent high-precision references and explicit enclosure requests. | Establish outward rounding for all operations and input conversions before extending beyond the demonstrated domain. Verify arbitrary precision in a real Rust caller separately. |
+
+### Solver behavior to preserve or establish
+
+- **Integration.** Match the [existing stage interface](../../crates/orbital_astro_numerical/src/lib.rs).
+  A trial may revisit an epoch. Hold irreversible effects until a step is
+  accepted. Report the last accepted state and distinguish provider failure,
+  nonfinite results, step underflow, exhausted steps and exhausted history.
+  A local force derivative alone cannot predict a changed event time.
+- **Interpolation.** Bind each segment to an origin, time scale, frame and
+  coverage interval. Specify which segment owns a shared endpoint. Preserve
+  stored endpoint states. Reject extrapolation, gaps or ambiguous times
+  unless a documented policy explicitly resolves them.
+- **Events.** Bracket a crossing on a continuous segment and retain the
+  bracket, direction, residual and time tolerance. Handle jumps on either
+  side of a reset. An absent sign change alone cannot rule out tangency.
+  Distinguish a proven absence from an unresolved search. Fix tie order
+  and commit a simultaneous effect once across restarts.
+- **Failure and replay.** Keep the original cause, stage and observation
+  index when available. A backend switch cannot silently change acceptance
+  or retry order. Declare continuous tolerances before comparison and check
+  build identity, discrete outcomes and accepted events exactly using the
+  [independent checks](experiments/README.md#independent-checks-before-comparing-backends).
+
+### Recommended boundary
 
 Own the meaning of a physical state and the contract of each operation. Evaluate existing libraries behind those interfaces. Keep a concrete, documented double-precision entry point for ordinary orbit propagation. An advanced caller should select the arithmetic when constructing the evaluation, then reuse the same acceleration law. A basic caller should never need to choose a matrix layout, supply a derivative seed or import a third-party scalar trait.
 

@@ -96,6 +96,8 @@ No package reservation, rename or choice of dependency is implied.
   model ownership, data contexts, events and interoperable execution.
 - [Scientific computing options](numerics.md) compares candidates, target
   limits, analytical checks and an isolated matrix build.
+- [Arithmetic experiment](experiments/comparison/README.md) compares second derivatives,
+  interval bounds and sensitivity at battery saturation on a host.
 - [Workspace and ground boundaries](boundaries.md) measures the dependency
   graph and follows propagation and resource projection through real callers.
 - [Gravity experiment](experiments/README.md) tests how much arithmetic can

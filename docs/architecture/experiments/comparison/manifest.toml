@@ -1,0 +1,8 @@
+[package]
+name = "scalar-comparison"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+num-dual = { version = "=0.16.0", default-features = false }
