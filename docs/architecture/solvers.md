@@ -50,7 +50,8 @@ The first move can isolate the duplicate arithmetic behind both existing APIs.
 
 Compare [Astro contact](../../crates/orbital_astro_numerical/src/contact.rs)
 with [sampled access](../../crates/orbital_events_access/src/sampled.rs).
-Both implement [Chandrupatla's 1997 hybrid method](https://api.crossref.org/works/10.1016/S0965-9978%2896%2900051-8).
+Both implement [Chandrupatla's 1997 hybrid method](https://doi.org/10.1016/S0965-9978%2896%2900051-8)
+(*Advances in Engineering Software* 28(3), 145–149).
 The inverse quadratic interpolation test and fallback to bisection match.
 Astro swaps endpoints where Events selects the other endpoint explicitly.
 Both pass the new point, the opposite-sign point and the discarded point
@@ -77,8 +78,18 @@ let hit = refine(start, bracket_end, contact_limits, |t| Ok(margins(t)?[j]))?;
 Use binary64 throughout and preserve the callback's error type. Require
 finite coordinates, residuals and positive finite tolerance, a positive
 iteration budget and a continuous function on the bracket. Reject nonfinite
-samples. A sign change across a jump proves nothing about a zero. The
-caller must split discontinuities and supply endpoints from the same model.
+samples as a safeguard for new callers. A sign change across a jump
+proves nothing about a zero. The caller must split discontinuities and
+supply endpoints from the same model.
+
+Keep domain validation ahead of this safeguard, including inside callbacks.
+Astro's [margins_at](../../crates/orbital_astro_numerical/src/solver.rs)
+rejects nonfinite margins and its candidate check rejects nonfinite endpoint
+products with `NumericalOverflow`. Events [elevation](../../crates/orbital_events_access/src/lib.rs)
+returns `InvalidInput` for nonfinite range, 90° for zero range and otherwise
+clamps the argument of the inverse sine. The mask is bounded at admission.
+Verify that the original domain error wins at the same evaluation in each
+trace, before a generic refusal could replace it.
 
 1. Use the supplied values without charging evaluations. Return an exact
    endpoint zero first, testing the left endpoint first. Collapse the
@@ -317,11 +328,10 @@ for unsupported inputs and do not retry a failed native propagation as scalar.
 
 **Cost context.** On one M1 Pro the [gravity coast study](../rust.md#gravity-coast-measurements)
 reported 0.793 ms native versus 4.668 ms scalar for a day of point-mass
-samples and 150,000 binary bytes for 375 retained zonal steps. The delivery report for the
-[Orbita consumer](https://github.com/donovanrost/orbitaldynamics/tree/cbff95bd9690caf11a46c7136e45b8d7e401df2c/examples/orbita_consumer)
-recorded ordinary medians of 4.14 and 2.95 µs on one M1 Pro with Rust
-1.91 and 1.100 respectively and no allocations in measured calls. These
-local observations differ from the earlier [SDK experiment](sdk.md).
+samples and 150,000 binary bytes for 375 retained zonal steps. Local Orbita delivery
+measurements at `cbff95bd9` gave ordinary medians of 4.14 and 2.95 µs on one M1 Pro with Rust
+1.91 and 1.100 respectively and no allocations in measured calls. The timing log is
+outside the repository. These observations differ from the earlier [SDK experiment](sdk.md).
 Neither isolates root cost or predicts a speedup.
 
 ### Retained owners and deferred moves
