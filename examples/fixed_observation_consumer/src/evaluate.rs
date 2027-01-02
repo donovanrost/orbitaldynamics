@@ -134,7 +134,8 @@ impl Run {
     }
     // Ground receives physical diagnostics separately from the decision stream.
     pub fn emit(&self) -> Vec<u8> {
-        let mut b = Vec::new();
+        let mut b =
+            Vec::with_capacity(4 + 105 * self.truth.len() + 2064 + self.trace.bytes.len() + 256);
         b.extend((self.truth.len() as u32).to_le_bytes());
         for (k, s) in self.truth.iter().enumerate() {
             let m = self.trace.estimates[k];

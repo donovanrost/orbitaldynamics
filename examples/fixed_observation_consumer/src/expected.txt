@@ -1,0 +1,78 @@
+# id 360-second events (decision or protocol status, decimal mask)
+nominal release:268435456
+realized release:268435456
+battery-edge release:268435456
+battery-old defer:2097152
+battery-missing defer:2097152
+battery-invalid defer:2097152
+battery-unit defer:2097152
+battery-subject defer:2097152
+battery-device defer:2097152
+battery-capacity defer:2097152
+battery-witness defer:2097152
+battery-late defer:2097152
+battery-future defer:2097152
+battery-before defer:2097152
+battery-epoch defer:2097152
+battery-over defer:2097152
+battery-inverted defer:2097152
+battery-ok-other defer:2097152
+battery-other-ok defer:2097152
+battery-ok-ok release:268435456
+battery-edge-ok release:268435456
+battery-ok-edge release:268435456
+battery-edge-invalid defer:2097152
+battery-ok-ok-ok defer:2097152
+recorder-edge release:268435456
+recorder-old defer:4194304
+recorder-missing defer:4194304
+recorder-invalid defer:4194304
+recorder-unit defer:4194304
+recorder-subject defer:4194304
+recorder-device defer:4194304
+recorder-capacity defer:4194304
+recorder-witness defer:4194304
+recorder-late defer:4194304
+recorder-future defer:4194304
+recorder-before defer:4194304
+recorder-epoch defer:4194304
+recorder-over defer:4194304
+recorder-inverted defer:4194304
+recorder-ok-other defer:4194304
+recorder-other-ok defer:4194304
+recorder-ok-ok release:268435456
+recorder-edge-ok release:268435456
+recorder-ok-edge release:268435456
+recorder-edge-invalid defer:4194304
+recorder-ok-ok-ok defer:4194304
+actual defer:33554432
+planned defer:4194304
+mixed defer:33554432
+false release:268435456
+minimum release:268435456
+short defer:16777216
+debt defer:2097152
+approval defer:4194304
+offer defer:4194304
+advice defer:2097152
+exhausted defer:50331648
+retry cut:0 release:268435456
+slot cut:0 withheld:32
+high cut:0 withheld:32
+written cut:0 inhibit:128
+lost cut:0 inhibit:128
+unchanged withheld:32
+absent withheld:32
+torn withheld:32
+corrupt withheld:32
+duplicate release:268435456 inhibit:128
+foreign withheld:32
+no-floor cut:0 withheld:32
+regression inhibit:8192 regression:0
+maximum release:268435456
+exact release:268435456
+expired inhibit:8192
+stale defer:8388608
+outage release:268435456
+partial release:268435456
+faults release:268435456

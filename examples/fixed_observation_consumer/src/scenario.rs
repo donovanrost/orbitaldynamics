@@ -41,3 +41,40 @@ impl Case {
         }
     }
 }
+
+use super::advisory::History;
+
+#[derive(Clone, Copy)]
+pub struct Scenario {
+    pub physical: Case,
+    pub inputs: [&'static str; 2],
+    pub history: History,
+}
+impl Scenario {
+    pub fn clean(physical: Case) -> Self {
+        Self {
+            physical,
+            inputs: ["ok"; 2],
+            history: History::Clean,
+        }
+    }
+    pub fn catalogue() -> impl Iterator<Item = (&'static str, Self)> {
+        include_str!("cases.txt")
+            .lines()
+            .filter(|line| !line.starts_with('#'))
+            .map(|line| {
+                let mut fields = line.split_ascii_whitespace();
+                let [id, physical, battery, recorder, history] =
+                    std::array::from_fn(|_| fields.next().unwrap());
+                assert!(fields.next().is_none());
+                (
+                    id,
+                    Self {
+                        physical: Case::parse(physical),
+                        inputs: [battery, recorder],
+                        history: History::parse(history),
+                    },
+                )
+            })
+    }
+}

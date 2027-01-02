@@ -8,6 +8,7 @@ use orbital_resources_shadow_observation as shadow;
 use recording::Recording;
 use sensors::Delivery;
 use trace::Trace;
+mod advisory;
 mod evaluate;
 mod evidence;
 mod observer;
@@ -16,12 +17,13 @@ mod recording;
 mod review;
 mod scenario;
 mod sensors;
-use scenario::Case;
+use scenario::{Case, Scenario};
 mod trace;
 const T: u64 = 1_000_000_000;
 const TIME: Error = Error::InvalidInput("chronology");
 
 struct Run {
+    gate: advisory::Gate,
     trace: Trace,
     truth: Vec<evaluate::State>,
     packets: Vec<Delivery>,
@@ -29,10 +31,11 @@ struct Run {
 }
 fn simulate(
     record: &Recording,
-    case: Case,
+    scenario: Scenario,
     replay: Option<&[Delivery]>,
     duration: u64,
 ) -> Result<Run, Error> {
+    let case = scenario.physical;
     let x = V([1., 0., 0.]);
     let y = V([0., 1., 0.]);
     let z = V([0., 0., 1.]);
@@ -114,9 +117,11 @@ fn simulate(
             &record.plans,
         )?)
     };
+    let mut gate = advisory::Gate::new(scenario.history);
     let policy = policy::Policy {
+        gate: &mut gate,
         epoch: record.epoch,
-        inputs: ["ok"; 2],
+        inputs: scenario.inputs,
         config,
         observer,
         trace: &mut trace,
@@ -135,6 +140,7 @@ fn simulate(
     )?;
     assert_eq!((truth.len(), packets.len(), trace.offsets.len()), (n, n, n));
     Ok(Run {
+        gate,
         trace,
         truth,
         packets,
@@ -166,7 +172,12 @@ fn run(case: Case, recorded: bool) -> Result<Run, Error> {
     let mut r = Recording::read();
     r.edit(case);
     let duration = 370 * T + if case == Case::Partial { T / 2 } else { 0 };
-    let run = simulate(&r, case, recorded.then_some(&r.packets), duration)?;
+    let run = simulate(
+        &r,
+        Scenario::clean(case),
+        recorded.then_some(&r.packets),
+        duration,
+    )?;
     if SIMULATED.contains(&case) || RECORDED[..6].contains(&case) {
         review::check(&run.trace, case);
     }
@@ -251,10 +262,40 @@ fn same_motion(a: &Run, b: &Run) {
     }
     assert_eq!(format!("{:?}", a.summary), format!("{:?}", b.summary));
 }
+fn integrated(scenario: Scenario) -> Run {
+    let mut r = Recording::read();
+    r.edit(scenario.physical);
+    let duration = 370 * T
+        + if scenario.physical == Case::Partial {
+            T / 2
+        } else {
+            0
+        };
+    simulate(&r, scenario, None, duration).unwrap()
+}
+
 fn main() {
     use std::io::Write;
     let args: Vec<_> = std::env::args().skip(1).collect();
     if let [action, case] = args.as_slice() {
+        if matches!(action.as_str(), "--audit" | "--replay") {
+            let Some((id, scenario)) = Scenario::catalogue().find(|(id, _)| id == case) else {
+                std::process::exit(2)
+            };
+            let r = integrated(scenario);
+            let bytes = if action == "--audit" {
+                let mut b = r.emit();
+                r.gate.audit(&mut b);
+                b
+            } else {
+                if id == "false" {
+                    std::process::exit(2)
+                }
+                r.gate.replay().unwrap_or_else(|| std::process::exit(2))
+            };
+            std::io::stdout().write_all(&bytes).unwrap();
+            return;
+        }
         let case = Case::parse(case);
         let bytes = match action.as_str() {
             "--project" if RECORDED.contains(&case) => projected(case),
@@ -297,16 +338,30 @@ fn main() {
             _ => (),
         }
     }
+    advisory::schedule_checks(s.trace.assessments[0].frame);
+    let mut expected = include_str!("expected.txt").lines().skip(1);
+    for (id, scenario) in Scenario::catalogue() {
+        let (key, events) = expected.next().unwrap().split_once(' ').unwrap();
+        assert_eq!(key, id);
+        let r = integrated(scenario);
+        if scenario.physical == Case::Sim {
+            same_motion(&s, &r);
+        }
+        r.gate.check(id, events);
+        println!("{id} {events}");
+    }
+    assert!(expected.next().is_none());
     review::regression(
         &run(Case::Lapse, false).unwrap().trace.assessments[1].frame,
         &run(Case::Exact, false).unwrap().trace.assessments[1].frame,
     );
     same_motion(&s, &run(Case::Off, false).unwrap());
-    let other = simulate(&r, Case::Hidden, Some(&s.packets), 370 * T).unwrap();
+    let other = simulate(&r, Scenario::clean(Case::Hidden), Some(&s.packets), 370 * T).unwrap();
     for (a, b) in s.packets.iter().zip(&other.packets) {
         assert_eq!(a.bits(), b.bits());
     }
     assert_eq!(s.trace.bytes, other.trace.bytes);
+    assert_eq!(s.gate.replay(), other.gate.replay());
     for (a, b) in s.trace.assessments.iter().zip(&other.trace.assessments) {
         assert_eq!(a.frame, b.frame);
     }

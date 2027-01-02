@@ -757,7 +757,7 @@ defmodule Orbital.Workspace.CargoTest do
     end
 
     for file <-
-          ~w(main.rs observer.rs policy.rs sensors.rs recording.rs evaluate.rs trace.rs scenario.rs evidence.rs review.rs cases.txt SHA256SUMS) do
+          ~w(main.rs observer.rs policy.rs sensors.rs recording.rs evaluate.rs trace.rs scenario.rs evidence.rs advisory.rs review.rs cases.txt expected.txt SHA256SUMS) do
       assert direct.("examples/fixed_observation_consumer/src/#{file}") == [
                :cargo,
                :orbital_dynamics

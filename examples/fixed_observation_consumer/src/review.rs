@@ -1,26 +1,15 @@
-//! Post-run checks only. No retained state enters the observer or plant.
+//! Independent post-run challenges to the legacy audit.
 use super::{Case, T, Trace, recording::word, shadow};
 use shadow::{
     Decision, Frame,
     Outcome::*,
-    Slot,
     continuity::{Assessment::*, Continuity, Pending as Proposal, Read::*, Withheld::*},
     layout::*,
 };
 
 const NOW: u64 = 360 * T;
 
-// Provision independently of the submitted bytes, including on restart.
-fn image(generation: u64, consumed: bool) -> Slot {
-    let mut s = [0; 67];
-    s[..7].copy_from_slice(b"\x05\x01grant");
-    s[18] = b'A';
-    s[50] = 8;
-    s[58..66].copy_from_slice(&generation.to_le_bytes());
-    s[66] = consumed.into();
-    s
-}
-
+use super::advisory::image;
 fn put(f: &mut Frame, at: usize, value: u64) {
     f[at..at + 8].copy_from_slice(&value.to_le_bytes())
 }

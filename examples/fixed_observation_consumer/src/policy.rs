@@ -20,6 +20,7 @@ pub struct Command {
     pub clips: [control::Clips; 4],
 }
 pub struct Policy<'a> {
+    pub gate: &'a mut advisory::Gate,
     pub epoch: tag::ScenarioEpoch,
     pub inputs: [&'static str; 2],
     pub config: control::Config<'a>,
@@ -103,6 +104,9 @@ impl sim::Controller for Policy<'_> {
             .evaluate(&mut [control::Staged::default(); 4])?;
         }
         request.copy_from_slice(&c.requested);
+        if now == 365 * T {
+            self.gate.reconnect();
+        }
         let assessment = if now == 300 * T || now == 360 * T {
             self.observer
                 .as_ref()
@@ -114,13 +118,18 @@ impl sim::Controller for Policy<'_> {
                     } else {
                         self.inputs
                     };
-                    evidence::Evidence::read(self.epoch, now, inputs).bind(self.epoch, &mut frame);
-                    observer::Assessment {
+                    let binding = evidence::Evidence::read(self.epoch, now, inputs)
+                        .bind(self.epoch, &mut frame);
+                    self.gate.assess(now, &mut frame, binding)?;
+                    // Legacy audit only. Never submit this raw decision to the gate.
+
+                    Ok::<_, Error>(observer::Assessment {
                         decision: shadow::decide(&shadow::prepare(&frame)),
                         frame,
                         coverage,
-                    }
+                    })
                 })
+                .transpose()?
         } else {
             None
         };
