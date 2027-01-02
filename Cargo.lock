@@ -3,6 +3,14 @@
 version = 4
 
 [[package]]
+name = "denbora"
+version = "0.1.0"
+
+[[package]]
+name = "neurri"
+version = "0.1.0"
+
+[[package]]
 name = "orbital_astro_ephemeris"
 version = "0.1.0"
 dependencies = [
@@ -193,15 +201,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "orbital_foundation_denbora"
-version = "0.1.0"
-
-[[package]]
 name = "orbital_foundation_estimate_tag"
-version = "0.1.0"
-
-[[package]]
-name = "orbital_foundation_neurri"
 version = "0.1.0"
 
 [[package]]

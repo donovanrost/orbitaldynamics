@@ -7,7 +7,7 @@
 //! Civil resolution, GPS and clock correlation are separate concerns.
 //!
 //! ```
-//! use orbital_foundation_denbora::{Tai, Interval, Error};
+//! use denbora::{Tai, Interval, Error};
 //! let start = Tai::new(536_500_800, 1)?;
 //! let stop = start.checked_add(Interval::from_seconds(600)?)?;
 //! let seconds = stop.since(start).seconds()?;
@@ -57,19 +57,19 @@ impl core::error::Error for Error {}
 /// A TAI instant with floor seconds in −2⁵²..=2⁵² and any canonical fraction.
 ///
 /// ```compile_fail
-/// use orbital_foundation_denbora::Tai;
+/// use denbora::Tai;
 /// let unchecked = Tai(0);
 /// ```
 /// ```compile_fail
-/// use orbital_foundation_denbora::Tai;
+/// use denbora::Tai;
 /// let sum = Tai::MIN + Tai::MAX;
 /// ```
 /// ```compile_fail
-/// use orbital_foundation_denbora::Tai;
+/// use denbora::Tai;
 /// let absolute = Tai::MAX as f64;
 /// ```
 /// ```compile_fail
-/// use orbital_foundation_denbora::{Tai, Interval};
+/// use denbora::{Tai, Interval};
 /// let stop = Tai::MIN + Interval::ZERO;
 /// ```
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]

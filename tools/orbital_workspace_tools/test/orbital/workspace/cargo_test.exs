@@ -76,7 +76,6 @@ defmodule Orbital.Workspace.CargoTest do
     orbital_sgp4_model
     orbital_trajectory
   )
-  @pending ~w(orbital_foundation_neurri orbital_foundation_denbora)
   @astro_names ~w(orbital_orientation orbital_j2 orbital_trajectory)
   @reserved ~w(
     orbital core alloc std proc_macro test
@@ -117,10 +116,6 @@ defmodule Orbital.Workspace.CargoTest do
         cond do
           name in @astro_names ->
             assert owner == :orbital_astro and kind == "host",
-                   "Incorrect owner or class for #{name}"
-
-          name in @pending ->
-            assert owner == :orbital_foundation and kind == "portable",
                    "Incorrect owner or class for #{name}"
 
           name in @legacy ->
@@ -501,17 +496,6 @@ defmodule Orbital.Workspace.CargoTest do
           {"crates/other/other-part", "other-part", ~r/Missing primary/}
         ] do
       assert_raise ExUnit.AssertionError, reason, fn -> check.(dir, name, primary) end
-    end
-
-    for name <- @pending do
-      row = %{primary | owner: :orbital_foundation}
-      assert check.("crates/" <> name, name, row) == :orbital_foundation
-
-      for bad <- [primary, %{row | class: "host"}] do
-        assert_raise ExUnit.AssertionError, ~r/Incorrect owner or class/, fn ->
-          check.("crates/" <> name, name, bad)
-        end
-      end
     end
 
     assert_raise ExUnit.AssertionError, ~r/Stale Cargo exemption/, fn ->
@@ -1270,11 +1254,14 @@ defmodule Orbital.Workspace.CargoTest do
       assert :orbital_bench in TestPlan.cargo_owners([to])
     end
 
-    denbora = "crates/orbital_foundation_denbora/src/lib.rs"
-    names = select.({:files, [denbora]})
-    assert [:cargo, :orbital_workspace_tools] -- names == []
-    refute :orbital_foundation in names
-    refute :orbital_astro in names
+    for family <- ~w(neurri denbora), file <- ~w(Cargo.toml src/lib.rs) do
+      names = select.({:files, ["crates/#{family}/#{file}"]})
+      assert Enum.sort(names) == [:cargo, :orbital_workspace_tools]
+    end
+
+    for file <- ~w(crates/neurri/tests/inputs.rs crates/denbora/src/tests.rs) do
+      assert select.({:files, [file]}) == [:cargo]
+    end
 
     tag = "crates/orbital_foundation_estimate_tag/src/lib.rs"
     names = select.({:files, [tag]})

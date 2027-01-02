@@ -4,7 +4,7 @@ See the [portable vector and rotation decision](rust_math_conventions.md) before
 
 Consult the [foundation decisions](rust_foundations.md) for time, frames, units, matrices and ground calls.
 
-For resolved TAI labels, use [Denbora](../crates/orbital_foundation_denbora/src/lib.rs).
+For resolved TAI labels, use [Denbora](../crates/denbora/src/lib.rs).
 Keep the exact requested stop and call `stop.since(start).seconds()?` only at
 the solver boundary. Context revisions and civil resolution stay with the caller.
 
@@ -50,7 +50,7 @@ alone establish neither timing nor flight suitability.
 
 ## Checked vector inputs
 
-[Neurri](../crates/orbital_foundation_neurri/src/lib.rs) is a dependency-free
+[Neurri](../crates/neurri/src/lib.rs) is a dependency-free
 portable library for Rust callers. Construct a point with
 `Position::from_m([6_378_137., 0., 0.])?` and a relative offset with
 `Displacement::from_m([2., 1., 3.])?`. Both expose `km()`. Use
@@ -437,8 +437,8 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | Owner | Directory | Class or build | Rust | Profile | Local dependencies |
 | --- | --- | --- | --- | --- | --- |
 | foundation | [orbital_foundation_rotation](../crates/orbital_foundation_rotation/src/lib.rs) | Portable | 1.91 | default | — |
-| foundation | [orbital_foundation_neurri](../crates/orbital_foundation_neurri/src/lib.rs) | Portable | 1.91 | default | — |
-| foundation | [orbital_foundation_denbora](../crates/orbital_foundation_denbora/src/lib.rs) | Portable | 1.91 | default | — |
+| foundation | [neurri](../crates/neurri/src/lib.rs) | Portable | 1.91 | default | — |
+| foundation | [denbora](../crates/denbora/src/lib.rs) | Portable | 1.91 | default | — |
 | foundation | [orbital_foundation_estimate_tag](../crates/orbital_foundation_estimate_tag/src/lib.rs) | Portable | 1.91 | default | — |
 | resources | [orbital_resources_shadow_observation](../crates/orbital_resources_shadow_observation/src/lib.rs) | Portable | 1.91 | default (test opt-level 2) | foundation/estimate_tag |
 | mission_analysis | [orbital_mission_analysis_power_balance](../crates/orbital_mission_analysis_power_balance/src/lib.rs) | Portable | 1.91 | default | — |
@@ -706,9 +706,17 @@ discrete outcomes. Host tests provide no embedded evidence.
 Use one workspace and lock at the repository root. Create the primary
 package at `crates/<family>/Cargo.toml` with `src/lib.rs`. Add a real
 companion only when needed, at `crates/<family>/<family>-<component>/`.
-Avoid nested workspaces and placeholder facades. For example, a primary
-`denbora` and a possible companion `denbora-utc` would import as `denbora`
-and `denbora_utc`. This example implies no publication plans.
+Avoid nested workspaces and placeholder facades. Import the time library
+as `denbora`. A hypothetical companion `denbora-utc` would import as
+`denbora_utc`. This example implies no publication plans.
+
+For projects using the initial foundation names, update the dependency key,
+local path and Rust imports together. Both packages remain unpublished.
+
+| Previous path | Current path | Dependency and import |
+| --- | --- | --- |
+| `crates/orbital_foundation_neurri` | `crates/neurri` | `neurri` |
+| `crates/orbital_foundation_denbora` | `crates/denbora` | `denbora` |
 
 Match the Cargo package name to the directory basename. Use one lowercase
 ASCII word for the family and hyphen-separated descriptive English words

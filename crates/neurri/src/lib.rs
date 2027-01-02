@@ -7,7 +7,7 @@
 //! constructing a new input.
 //!
 //! ```
-//! use orbital_foundation_neurri::{AngularVelocity, Displacement, Position, Velocity};
+//! use neurri::{AngularVelocity, Displacement, Position, Velocity};
 //!
 //! let site = Position::from_km([6378., 0., 0.])?;
 //! let lever = Displacement::from_m([2., 1., 3.])?;
@@ -15,7 +15,7 @@
 //! let spin = AngularVelocity::from_rad_per_s([0., 0., 0.03])?;
 //! assert_eq!(lever.km(), [0.002, 0.001, 0.003]);
 //! assert_eq!(drift.km_per_s(), [0., 0.001, 0.]);
-//! # Ok::<(), orbital_foundation_neurri::Error>(())
+//! # Ok::<(), neurri::Error>(())
 //! ```
 //!
 //! # Conversion limits
@@ -30,70 +30,70 @@
 //!
 //! # Type boundaries
 //! ```
-//! # use orbital_foundation_neurri::*;
+//! # use neurri::*;
 //! # fn accept(_: Position) {}
 //! accept(Position::from_km([0.; 3]).unwrap());
 //! ```
 //! ```compile_fail
-//! # use orbital_foundation_neurri::*;
+//! # use neurri::*;
 //! # fn accept(_: Position) {}
 //! accept(Displacement::from_km([0.; 3]).unwrap());
 //! ```
 //! ```
-//! # use orbital_foundation_neurri::*;
+//! # use neurri::*;
 //! # fn accept(_: Displacement) {}
 //! accept(Displacement::from_km([0.; 3]).unwrap());
 //! ```
 //! ```compile_fail
-//! # use orbital_foundation_neurri::*;
+//! # use neurri::*;
 //! # fn accept(_: Displacement) {}
 //! accept(Position::from_km([0.; 3]).unwrap());
 //! ```
 //! ```
-//! # use orbital_foundation_neurri::*;
+//! # use neurri::*;
 //! # fn accept(_: Position) {}
 //! accept(Position::from_km([0.; 3]).unwrap());
 //! ```
 //! ```compile_fail
-//! # use orbital_foundation_neurri::*;
+//! # use neurri::*;
 //! # fn accept(_: Position) {}
 //! accept(Velocity::from_km_per_s([0.; 3]).unwrap());
 //! ```
 //! ```
-//! # use orbital_foundation_neurri::*;
+//! # use neurri::*;
 //! # fn accept(_: Velocity) {}
 //! accept(Velocity::from_km_per_s([0.; 3]).unwrap());
 //! ```
 //! ```compile_fail
-//! # use orbital_foundation_neurri::*;
+//! # use neurri::*;
 //! # fn accept(_: Velocity) {}
 //! accept(AngularVelocity::from_rad_per_s([0.; 3]).unwrap());
 //! ```
 //! ```
-//! # use orbital_foundation_neurri::*;
+//! # use neurri::*;
 //! # fn accept(_: Position) {}
 //! accept(Position::from_km([0.; 3]).unwrap());
 //! ```
 //! ```compile_fail
-//! # use orbital_foundation_neurri::*;
+//! # use neurri::*;
 //! # fn accept(_: Position) {}
 //! accept([0.; 3]);
 //! ```
 //! ```
-//! # use orbital_foundation_neurri::*;
+//! # use neurri::*;
 //! let point = Position::from_km([0.; 3]).unwrap();
 //! ```
 //! ```compile_fail
-//! # use orbital_foundation_neurri::*;
+//! # use neurri::*;
 //! let point = Position([0.; 3]);
 //! ```
 //! ```
-//! # use orbital_foundation_neurri::*;
+//! # use neurri::*;
 //! # let point = Position::from_km([0.; 3]).unwrap();
 //! let components = point.km();
 //! ```
 //! ```compile_fail
-//! # use orbital_foundation_neurri::*;
+//! # use neurri::*;
 //! # let point = Position::from_km([0.; 3]).unwrap();
 //! let components = point.0;
 //! ```

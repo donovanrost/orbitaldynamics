@@ -126,9 +126,9 @@ failure between acceptance and publication.
 
 **Library identity.** Use a Basque name for a family when it has a coherent
 standalone use, release boundary and audience. Use descriptive English
-names for constituent crates and functions. The working names
-are Neurri for quantities, Denbora for time and Ardatz for frames and
-spatial mathematics. Izar remains a candidate for astronomy.
+names for constituent crates and functions. The portable packages are
+`neurri` for quantities and `denbora` for time. Ardatz is the working name
+for frames and spatial mathematics. Izar remains a candidate for astronomy.
 Follow the [Rust admission rules](../rust.md#crate-inventory).
 Use one root workspace and lock. Put the primary in `crates/<family>/`
 and real companions in `crates/<family>/<family>-<component>/`. Omit

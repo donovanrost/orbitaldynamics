@@ -1,4 +1,4 @@
-use orbital_foundation_neurri::{AngularVelocity, Displacement, Error, Position, Velocity};
+use neurri::{AngularVelocity, Displacement, Error, Position, Velocity};
 
 type Vector = [f64; 3];
 type RoundTrip = fn(Vector) -> Result<Vector, Error>;
