@@ -16,6 +16,13 @@ name = "denbora"
 version = "0.1.0"
 
 [[package]]
+name = "grabitate"
+version = "0.1.0"
+dependencies = [
+ "neurri",
+]
+
+[[package]]
 name = "neurri"
 version = "0.1.0"
 

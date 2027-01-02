@@ -166,6 +166,7 @@ defmodule Orbital.Workspace.TestPlan do
     {@sgp4_ephemeris, @orientation, nil},
     {@sgp4_ephemeris, @trajectory, nil},
     {"packages/orbital_sgp4/native/sgp4", @sgp4, nil},
+    {"crates/grabitate", "crates/neurri", nil},
     {"packages/orbital_astro/native/gravity_field", @gravity, nil},
     {"packages/orbital_astro/native/surface_forces", @surface_forces, nil},
     {@surface_forces, @trajectory, nil},
@@ -483,6 +484,7 @@ defmodule Orbital.Workspace.TestPlan do
 
       matches.("examples/attitude_control_consumer") or matches.("examples/astro_consumer") or
         matches.("examples/attitude_simulation_consumer") or matches.("examples/gravity_consumer") or
+        matches.("examples/grabitate_consumer") or
         matches.("examples/surface_forces_consumer") or
         matches.("examples/link_pass_consumer") or
         matches.("examples/access_windows_consumer") or

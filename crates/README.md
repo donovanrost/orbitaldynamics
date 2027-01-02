@@ -23,6 +23,9 @@ The [moving station example](../examples/moving_frame_consumer/README.md)
 uses [Ardatz](ardatz/src/lib.rs) to compose dated transforms and checks
 the resulting velocity against independently calculated positions.
 
+The [point-mass example](../examples/grabitate_consumer/src/main.rs) uses
+Neurri positions and displacements for acceleration and local derivatives.
+
 The [propulsion example](../examples/propulsion_consumer/src/main.rs)
 combines canted thrusters and applies ordered demands to a reserve-protected tank.
 

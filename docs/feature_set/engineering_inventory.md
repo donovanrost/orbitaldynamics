@@ -223,6 +223,14 @@ select passive, prescribed torque or ideal tracking in one batch.
 
 ### Propagation and environment
 
+[Grabitate](../rust.md#point-mass-acceleration-and-local-derivatives) owns
+the standalone host point-mass law for Astro. Its ordinary and derivative
+calls share one expression. Any future consolidation must preserve the
+operation order in Numerical.Gravity and orbital_j2, the static field's
+monopole convention, the differential third-body branches, navigation's
+fused zonal calculation and the crosslink adapter's fallback. No ground
+caller or OTP responsibility changes here.
+
 The [integrated example](../../examples/propagation_replay_consumer/README.md)
 binds a retained DOP853 history to generic station search and independently
 checks access on emitted anchors. On the ground, Events still searches
@@ -358,7 +366,7 @@ queries SGP4 directly. Production dispatch still uses sampled ground batches.
 
 
 The [workspace](../../Cargo.toml) has sixteen portable libraries,
-forty-two host libraries, one test support crate and one bench harness. Of the 41 package-local native
+forty-three host libraries, one test support crate and one bench harness. Of the 41 package-local native
 roots, 39 are bindings or binding helpers. The other two are the observation
 experiment and the control target. Two more development experiments live
 under the bench and link dev directories.

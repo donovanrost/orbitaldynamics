@@ -9,7 +9,7 @@ Keep the exact requested stop and call `stop.since(start).seconds()?` only at
 the solver boundary. Context revisions and civil resolution stay with the caller.
 
 Run these commands at the repository root. The [virtual workspace](../Cargo.toml)
-contains sixteen portable libraries, forty-two host libraries, one test support crate and a bench
+contains sixteen portable libraries, forty-three host libraries, one test support crate and a bench
 observation harness. It requires a host linker and Rust
 1.91.0 or later. No Erlang, Rustler, registry cache or network is needed after
 toolchain installation.
@@ -87,6 +87,38 @@ The caller must establish the physical meaning of the motion, including
 for coincident endpoints. The [moving station](../examples/moving_frame_consumer/README.md)
 shows the rate sign, units and independent velocity check. The
 [frame study](architecture/frames.md) records the ground conventions.
+
+## Point-mass acceleration and local derivatives
+
+The [standalone example](../examples/grabitate_consumer/src/main.rs) uses
+[Grabitate](../crates/grabitate/src/lib.rs) and Neurri directly. Supply the
+position from the attracting centre. The caller checks origin, axes and epoch.
+
+```rust
+let earth = grabitate::PointMass::from_km3_per_s2(398_600.441_8)?;
+let r = neurri::Position::from_km([6000., 3000., 2000.]).unwrap();
+let a = earth.acceleration(r)?.km_per_s2();
+let j = earth.position_jacobian(r)?.per_s2();
+let d = neurri::Displacement::from_m([1., -2., 0.5]).unwrap();
+let along = earth.directional(r, d)?;
+```
+
+All three calls evaluate −μr/(q√q), q = r·r, in host binary64. The two
+specialist calls propagate forward derivatives through the same expression.
+The Jacobian has acceleration rows and position columns in s⁻². Along
+r + ud with dimensionless u, the first and second derivatives have units
+km/s². Scaling d by 0.001 scales them by 0.001 and 0.000001. Results retain
+the model and canonical inputs. Keep original SI evidence separately.
+
+The origin is singular. The library checks the squared radius, cubed radius,
+force scale and requested derivative scales for normal range. A derivative
+can fail even when the value succeeds. See the library docs for exact limits.
+The [analytic checks](../crates/grabitate/tests/law.rs) use absolute component
+budgets scaled by μ/ρ² for acceleration, μ/ρ³ for the Jacobian and
+μ|d|²/ρ⁴ for curvature, with ρ = |r|. No single precision, extended precision,
+intervals, reverse mode, full Hessian or propagated sensitivities are exposed.
+The ground solver retains its power operation and replay order. Undo this
+addition by removing the package, consumer and registrations together.
 
 ## Use from another Cargo project
 
@@ -484,6 +516,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | astro | [orbital_astro_forces](../crates/orbital_astro_forces/src/lib.rs) | Host | 1.91 | default | astro_numerical, astro_ephemeris, astro_surface_forces, trajectory |
 | astro | [orbital_astro_ephemeris](../crates/orbital_astro_ephemeris/src/lib.rs) | Host | 1.91 | default | trajectory |
 | astro | [orbital_astro_surface_forces](../crates/orbital_astro_surface_forces/src/lib.rs) | Host | 1.91 | default | trajectory |
+| astro | [grabitate](../crates/grabitate/src/lib.rs) | Host | 1.91 | default | neurri |
 | astro | [orbital_astro_gravity](../crates/orbital_astro_gravity/src/lib.rs) | Host | 1.91 | default | — |
 | attitude | [orbital_attitude_envelope](../crates/orbital_attitude_envelope/src/lib.rs) | Host | 1.91 | default | vehicle, agility, foundation/rotation |
 | attitude | [orbital_attitude_articulation](../crates/orbital_attitude_articulation/src/lib.rs) | Host | 1.91 | default | foundation/rotation |

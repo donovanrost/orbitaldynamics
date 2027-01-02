@@ -1074,6 +1074,7 @@ defmodule Orbital.Workspace.CargoTest do
           "examples/thermal_network_consumer/src/main.rs",
           "examples/timeline_consumer/src/main.rs",
           "examples/sgp4_consumer/src/main.rs",
+          "examples/grabitate_consumer/src/main.rs",
           "examples/gravity_consumer/src/main.rs",
           "examples/surface_forces_consumer/src/main.rs",
           "examples/astro_consumer/src/main.rs"
@@ -1256,13 +1257,18 @@ defmodule Orbital.Workspace.CargoTest do
       assert :orbital_bench in TestPlan.cargo_owners([to])
     end
 
-    for family <- ~w(neurri denbora ardatz), file <- ~w(Cargo.toml src/lib.rs) do
+    for family <- ~w(neurri denbora ardatz grabitate), file <- ~w(Cargo.toml src/lib.rs) do
       names = select.({:files, ["crates/#{family}/#{file}"]})
       assert Enum.sort(names) == [:cargo, :orbital_workspace_tools]
     end
 
-    for file <-
-          ~w(crates/neurri/tests/inputs.rs crates/denbora/src/tests.rs crates/ardatz/tests/motion.rs) do
+    for file <- ~w(
+          crates/neurri/tests/inputs.rs
+          crates/denbora/src/tests.rs
+          crates/ardatz/tests/motion.rs
+          crates/grabitate/tests/law.rs
+          crates/grabitate/src/arithmetic.rs
+        ) do
       assert select.({:files, [file]}) == [:cargo]
     end
 
