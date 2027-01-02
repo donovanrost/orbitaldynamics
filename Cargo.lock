@@ -27,6 +27,17 @@ name = "neurri"
 version = "0.1.0"
 
 [[package]]
+name = "orbita"
+version = "0.1.0"
+dependencies = [
+ "ardatz",
+ "denbora",
+ "grabitate",
+ "neurri",
+ "orbital_astro_numerical",
+]
+
+[[package]]
 name = "orbital_astro_ephemeris"
 version = "0.1.0"
 dependencies = [

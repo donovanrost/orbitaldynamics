@@ -1,0 +1,13 @@
+[package]
+name = "orbita"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.91"
+publish = false
+
+[dependencies]
+ardatz = { path = "../ardatz" }
+denbora = { path = "../denbora" }
+grabitate = { path = "../grabitate" }
+neurri = { path = "../neurri" }
+orbital_astro_numerical = { path = "../orbital_astro_numerical" }

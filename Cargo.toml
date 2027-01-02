@@ -31,6 +31,7 @@ members = [
     "crates/orbital_sgp4_ephemeris",
     "crates/orbital_sgp4_model",
     "crates/grabitate",
+    "crates/orbita",
     "crates/orbital_astro_gravity",
     "crates/orbital_astro_ephemeris",
     "crates/orbital_astro_forces",
