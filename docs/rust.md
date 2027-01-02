@@ -115,9 +115,11 @@ force scale and requested derivative scales for normal range. A derivative
 can fail even when the value succeeds. See the library docs for exact limits.
 The [analytic checks](../crates/grabitate/tests/law.rs) use absolute component
 budgets scaled by μ/ρ² for acceleration, μ/ρ³ for the Jacobian and
-μ|d|²/ρ⁴ for curvature, with ρ = |r|. No single precision, extended precision,
+μ|d|/ρ³ and μ|d|²/ρ⁴ for the first and second directional derivatives,
+respectively, with ρ = |r|. No single precision, extended precision,
 intervals, reverse mode, full Hessian or propagated sensitivities are exposed.
-The ground solver retains its power operation and replay order. Undo this
+Results may differ from `orbital_j2` in the last bits. That ground path
+retains its `powf` operation order for replay. Undo this
 addition by removing the package, consumer and registrations together.
 
 ## Use from another Cargo project

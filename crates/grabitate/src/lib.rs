@@ -84,7 +84,15 @@ impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Origin => f.write_str("point mass is singular at the origin"),
-            Self::Range(q) => write!(f, "{q:?} outside binary64 evaluation range"),
+            Self::Range(q) => {
+                let name = match q {
+                    Quantity::Acceleration => "acceleration",
+                    Quantity::Jacobian => "position Jacobian",
+                    DirectionalFirst => "first directional derivative",
+                    DirectionalSecond => "second directional derivative",
+                };
+                write!(f, "{name} outside binary64 evaluation range")
+            }
         }
     }
 }
@@ -104,15 +112,15 @@ pub struct Acceleration {
 }
 impl Acceleration {
     /// Attracting mass parameter used for this evaluation.
-    pub fn model(self) -> PointMass {
+    pub fn model(&self) -> PointMass {
         self.model
     }
     /// Position relative to the attracting centre.
-    pub fn position(self) -> Position {
+    pub fn position(&self) -> Position {
         self.position
     }
     /// Components in the input axes.
-    pub fn km_per_s2(self) -> [f64; 3] {
+    pub fn km_per_s2(&self) -> [f64; 3] {
         self.value
     }
 }
