@@ -21,8 +21,8 @@
 //! # Conversion limits
 //! Canonical km, km/s and rad/s inputs preserve every finite binary64 bit
 //! pattern, including signed zeros and subnormals. Metres and metres per
-//! second convert by a single division by 1000, rounded to nearest with ties
-//! to even. This preserves signed zero and cannot overflow. Prior rounding
+//! second convert by a single correctly rounded division by 1000 (IEEE 754
+//! round to nearest). This preserves signed zero and cannot overflow. Prior rounding
 //! of the input can change the result compared with a literal in km or km/s.
 //! To keep nonzero results normal, conversion rejects nonzero magnitudes
 //! below `1000.0 * f64::MIN_POSITIVE`, even for exactly representable
@@ -132,6 +132,7 @@ pub struct Position([f64; 3]);
 
 impl Position {
     /// Check components in km.
+    /// Returns [`Error::NonFinite`] for NaN or infinity.
     #[inline]
     pub const fn from_km(values: [f64; 3]) -> Result<Self, Error> {
         match checked(values, false) {
@@ -141,6 +142,8 @@ impl Position {
     }
 
     /// Check components in m.
+    /// Returns [`Error::NonFinite`] for NaN or infinity and [`Error::Underflow`]
+    /// for a nonzero magnitude below `1000.0 * f64::MIN_POSITIVE`.
     #[inline]
     pub const fn from_m(values: [f64; 3]) -> Result<Self, Error> {
         match checked(values, true) {
@@ -162,6 +165,7 @@ pub struct Displacement([f64; 3]);
 
 impl Displacement {
     /// Check components in km.
+    /// Returns [`Error::NonFinite`] for NaN or infinity.
     #[inline]
     pub const fn from_km(values: [f64; 3]) -> Result<Self, Error> {
         match checked(values, false) {
@@ -171,6 +175,8 @@ impl Displacement {
     }
 
     /// Check components in m.
+    /// Returns [`Error::NonFinite`] for NaN or infinity and [`Error::Underflow`]
+    /// for a nonzero magnitude below `1000.0 * f64::MIN_POSITIVE`.
     #[inline]
     pub const fn from_m(values: [f64; 3]) -> Result<Self, Error> {
         match checked(values, true) {
@@ -192,6 +198,7 @@ pub struct Velocity([f64; 3]);
 
 impl Velocity {
     /// Check components in km/s.
+    /// Returns [`Error::NonFinite`] for NaN or infinity.
     #[inline]
     pub const fn from_km_per_s(values: [f64; 3]) -> Result<Self, Error> {
         match checked(values, false) {
@@ -201,6 +208,8 @@ impl Velocity {
     }
 
     /// Check components in m/s.
+    /// Returns [`Error::NonFinite`] for NaN or infinity and [`Error::Underflow`]
+    /// for a nonzero magnitude below `1000.0 * f64::MIN_POSITIVE`.
     #[inline]
     pub const fn from_m_per_s(values: [f64; 3]) -> Result<Self, Error> {
         match checked(values, true) {
@@ -222,6 +231,7 @@ pub struct AngularVelocity([f64; 3]);
 
 impl AngularVelocity {
     /// Check components in rad/s.
+    /// Returns [`Error::NonFinite`] for NaN or infinity.
     #[inline]
     pub const fn from_rad_per_s(values: [f64; 3]) -> Result<Self, Error> {
         match checked(values, false) {

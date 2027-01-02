@@ -433,6 +433,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | Owner | Directory | Class or build | Rust | Profile | Local dependencies |
 | --- | --- | --- | --- | --- | --- |
 | foundation | [orbital_foundation_rotation](../crates/orbital_foundation_rotation/src/lib.rs) | Portable | 1.91 | default | — |
+| foundation | [orbital_foundation_neurri](../crates/orbital_foundation_neurri/src/lib.rs) | Portable | 1.91 | default | — |
 | foundation | [orbital_foundation_estimate_tag](../crates/orbital_foundation_estimate_tag/src/lib.rs) | Portable | 1.91 | default | — |
 | resources | [orbital_resources_shadow_observation](../crates/orbital_resources_shadow_observation/src/lib.rs) | Portable | 1.91 | default (test opt-level 2) | foundation/estimate_tag |
 | mission_analysis | [orbital_mission_analysis_power_balance](../crates/orbital_mission_analysis_power_balance/src/lib.rs) | Portable | 1.91 | default | — |
