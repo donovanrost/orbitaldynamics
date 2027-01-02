@@ -272,14 +272,17 @@ impl Gate {
         Ok(())
     }
     pub fn replay(&self) -> Option<Vec<u8>> {
+        let mut out = Vec::with_capacity(4 * 13);
+        self.append_notices(&mut out).then_some(out)
+    }
+    fn append_notices(&self, out: &mut Vec<u8>) -> bool {
         if self.len < 2
             || !self.reconnected
             || self.steps[..self.len].iter().any(|s| s.code >= 4)
             || (self.steps[1].code == 3 && self.releases == 0)
         {
-            return None;
+            return false;
         }
-        let mut out = Vec::with_capacity(4 * 13);
         for s in &self.steps[..self.len] {
             if s.code < 3 {
                 out.push(s.code);
@@ -287,7 +290,7 @@ impl Gate {
                 out.extend(s.deadline.to_le_bytes());
             }
         }
-        Some(out)
+        true
     }
     pub fn audit(&self, b: &mut Vec<u8>) {
         b.extend(b"ADV\x01");
@@ -301,9 +304,7 @@ impl Gate {
             }
             b.extend([s.consumed, s.read, s.closed as u8]);
         }
-        if let Some(bytes) = self.replay() {
-            b.extend(bytes);
-        }
+        self.append_notices(b);
     }
 }
 
@@ -358,7 +359,7 @@ impl Gate {
     }
 }
 
-pub fn schedule_checks(frame: Frame) {
+pub fn schedule_checks(frame: Frame, late: Frame) {
     let mut g = Gate::new(History::Clean);
     let mut f = frame;
     let inputs = [Binding::Bound; 2];
@@ -371,4 +372,19 @@ pub fn schedule_checks(frame: Frame) {
     assert_eq!(g.store.floor, Some(300 * T));
     assert_eq!(g.store.slot, g.store.initial);
     assert!(g.replay().is_none());
+
+    // A refused expiry still advances the floor. A fresh restart cannot admit
+    // the original instant. This protocol challenge adds no scheduled tick.
+    let mut expired = late;
+    for at in [LO, HI] {
+        expired[at..at + 8].copy_from_slice(&(400 * T).to_le_bytes());
+    }
+    g.attempt(&expired, History::Clean);
+    assert_ne!(g.steps[1].reasons & (1 << 10), 0);
+    assert_eq!(g.store.floor, Some(400 * T));
+    g.session = g.store.restart().ok();
+    g.attempt(&late, History::Clean);
+    assert_eq!(g.steps[2].code, 5);
+    assert_eq!(g.store.slot, g.store.initial);
+    assert_eq!(g.releases, 0);
 }

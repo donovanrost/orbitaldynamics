@@ -121,7 +121,18 @@ fn simulate(
     let policy = policy::Policy {
         gate: &mut gate,
         epoch: record.epoch,
-        inputs: scenario.inputs,
+        // Independent GPS origin of the instrument tape, never inferred from a plan.
+        inputs: [300 * T, 360 * T].map(|now| {
+            evidence::Evidence::read(
+                tag::ScenarioEpoch(tag::Gps(820_929_618_000_000_000)),
+                now,
+                if now == 300 * T {
+                    ["ok"; 2]
+                } else {
+                    scenario.inputs
+                },
+            )
+        }),
         config,
         observer,
         trace: &mut trace,
@@ -338,7 +349,7 @@ fn main() {
             _ => (),
         }
     }
-    advisory::schedule_checks(s.trace.assessments[0].frame);
+    advisory::schedule_checks(s.trace.assessments[0].frame, s.trace.assessments[1].frame);
     let mut expected = include_str!("expected.txt").lines().skip(1);
     for (id, scenario) in Scenario::catalogue() {
         let (key, events) = expected.next().unwrap().split_once(' ').unwrap();

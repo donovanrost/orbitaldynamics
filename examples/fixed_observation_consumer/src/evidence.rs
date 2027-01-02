@@ -37,6 +37,7 @@ struct Sample {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u8)]
 pub enum Binding {
     Bound,
     Missing,
@@ -47,12 +48,12 @@ pub enum Binding {
 }
 
 #[derive(Clone, Copy, Default)]
-pub struct Channel {
+struct Channel {
     pair: [Option<Sample>; 2],
     excess: bool,
 }
 #[derive(Clone, Copy)]
-pub struct Evidence(pub [Channel; 2]);
+pub struct Evidence([Channel; 2]);
 
 const DEVICES: [&str; 2] = ["pack", "recorder"];
 const UNITS: [Quantity; 2] = [Quantity::RemainingMwh, Quantity::UsedBytes];
