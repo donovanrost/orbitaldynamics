@@ -38,6 +38,7 @@ defmodule Orbital.Resources.ProjectionWorkersTest do
           [[@obs], [%{}]],
           [List.duplicate(@obs, 257), [@summary]]
         ]
+        |> Enum.concat(Enum.map(Orbital.Resources.ProjectionCases.cases(), &elem(&1, 1)))
         |> Enum.with_index()
 
       expected =
@@ -65,7 +66,7 @@ defmodule Orbital.Resources.ProjectionWorkersTest do
         assert_raise ArithmeticError, fn -> run(peer, invalid) end
       end
 
-      assert bytes(run(b, [[@obs], [@summary]])) == expected[0]
+      for {args, i} <- cases, do: assert(bytes(run(b, args)) == expected[i])
     after
       :peer.stop(a)
       :peer.stop(b)
