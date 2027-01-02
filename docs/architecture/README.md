@@ -102,6 +102,8 @@ No package reservation, rename or choice of dependency is implied.
   libraries and typed sensitivities at the resource and gravity boundaries.
 - [Time and chronology](chronology.md) compares split epochs and hifitime,
   including civil leaps, clock correlation and navigation expiry.
+- [Frames and kinematics](frames.md) compares typed and runtime frame
+  identities on a moving station and a mounted sensor.
 - [Workspace and ground boundaries](boundaries.md) measures the dependency
   graph and follows propagation and resource projection through real callers.
 - [Gravity experiment](experiments/README.md) tests how much arithmetic can

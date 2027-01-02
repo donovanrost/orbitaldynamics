@@ -1,0 +1,27 @@
+[package]
+name = "frame-study"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[features]
+default = ["host"]
+host = ["dep:orbital_orientation", "dep:orbital_attitude_slew", "dep:orbital_trajectory"]
+bench = []
+raw = []
+static-keys = []
+dynamic-keys = []
+mixed-keys = []
+station = []
+sensor = []
+
+[dependencies]
+orbital_foundation_rotation = { path = "crates/orbital_foundation_rotation" }
+orbital_orientation = { path = "crates/orbital_orientation", optional = true }
+orbital_trajectory = { path = "crates/orbital_trajectory", optional = true }
+orbital_attitude_slew = { path = "crates/orbital_attitude_slew", optional = true }
+
+[[bin]]
+name = "benchmark"
+path = "src/benchmark.rs"
+required-features = ["bench"]
