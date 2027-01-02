@@ -100,6 +100,8 @@ No package reservation, rename or choice of dependency is implied.
   interval bounds and sensitivity at battery saturation on a host.
 - [Physical quantities and replay](quantities.md) compares role types, unit
   libraries and typed sensitivities at the resource and gravity boundaries.
+- [Time and chronology](chronology.md) compares split epochs and hifitime,
+  including civil leaps, clock correlation and navigation expiry.
 - [Workspace and ground boundaries](boundaries.md) measures the dependency
   graph and follows propagation and resource projection through real callers.
 - [Gravity experiment](experiments/README.md) tests how much arithmetic can

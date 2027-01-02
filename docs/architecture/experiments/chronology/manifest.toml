@@ -1,0 +1,17 @@
+[package]
+name = "chronology-study"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[features]
+default = ["models", "external"]
+models = ["dep:orbital_orientation", "dep:orbital_trajectory"]
+external = ["dep:hifitime"]
+
+[dependencies]
+orbital_foundation_estimate_tag = { path = "crates/orbital_foundation_estimate_tag" }
+orbital_orientation = { path = "crates/orbital_orientation", optional = true }
+orbital_trajectory = { path = "crates/orbital_trajectory", optional = true }
+hifitime = { version = "=4.3.3", default-features = false, optional = true }
+orbital_estimation_navigation = { path = "crates/orbital_estimation_navigation" }
